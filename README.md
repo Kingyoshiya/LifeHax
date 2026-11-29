@@ -11,5 +11,14 @@ A private self-improvement app for one person, styled as a dark "system" HUD.
 - **Log**: every past entry, newest first.
 - **Status**: rank, attributes (STR/VIT/INT/WIL/CHA/SPI), 12-week habit heatmap, 30-day rate per habit, mood and energy trend.
 
-The app is a single file, `index.html`. It is published as a private claude.ai artifact, where data is
-saved to the owner's private storage. Opened as a plain file, it saves to the browser's localStorage instead.
+## How it runs
+
+`index.html` is the whole app. It runs in two places:
+
+- **Hosted for you and your friends:** GitHub Pages serves it, people sign in with Google or email
+  (Firebase Authentication), and each person's data is stored privately in Firestore under
+  `users/<their id>/data`. It works on any device they sign in on. Setup steps: [SETUP.md](SETUP.md).
+- **As a private claude.ai artifact:** data is saved to the owner's claude.ai account instead.
+
+Files: `firebase-config.js` (Firebase web settings), `firestore.rules` (privacy rules),
+`scripts/build.sh` (wraps the page for hosting), `.github/workflows/pages.yml` (deploys on push to `main`).

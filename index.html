@@ -29,6 +29,7 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { background: var(--bg); }
+body { margin: 0; }
 body {
   background:
     radial-gradient(120% 60% at 50% -8%, rgba(255, 106, 19, 0.2), transparent 60%),
@@ -240,6 +241,16 @@ textarea { min-height: 110px; resize: vertical; }
 
 .toast { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 16px); transform: translateX(-50%); z-index: 20; padding: 8px 14px; border-radius: 8px; background: rgba(20,11,6,0.95); border: 1px solid var(--ember); font-family: var(--mono); font-weight: 700; font-size: 0.85rem; color: var(--ember-hi); box-shadow: 0 0 20px rgba(255,106,19,0.5); white-space: nowrap; animation: toast 1.4s ease forwards; pointer-events: none; }
 @keyframes toast { 0% { opacity: 0; transform: translate(-50%, -8px); } 15%, 75% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -6px); } }
+
+/* Sign-in */
+.auth { margin-top: 6vh; display: flex; flex-direction: column; gap: 14px; }
+.auth form { display: flex; flex-direction: column; gap: 10px; }
+.auth input[type="email"], .auth input[type="password"] { width: 100%; border: 1px solid var(--line); border-radius: 6px; background: rgba(0,0,0,0.35); padding: 12px; }
+.gbtn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 13px 16px; border-radius: 12px; border: 1px solid var(--line-strong); background: #fff; color: #1f1f1f; font-weight: 600; }
+.gbtn svg { width: 18px; height: 18px; }
+.or { display: flex; align-items: center; gap: 10px; color: var(--dim); font-family: var(--mono); font-size: 0.65rem; letter-spacing: 0.1em; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.switch { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 
 nav.tabs {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
@@ -515,9 +526,10 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
   function day(k) { return data.days[k] || { done: [], mood: null, energy: null, note: "" }; }
   function $(id) { return document.getElementById(id); }
 
-  function saveDraft() { try { localStorage.setItem("ledger-scan-draft", JSON.stringify(scan)); } catch (e) {} }
-  function loadDraft() { try { var s = JSON.parse(localStorage.getItem("ledger-scan-draft") || "null"); if (s && s.answers) scan = s; } catch (e) {} }
-  function clearDraft() { try { localStorage.removeItem("ledger-scan-draft"); } catch (e) {} }
+  var draftKey = "ledger-scan-draft";
+  function saveDraft() { try { localStorage.setItem(draftKey, JSON.stringify(scan)); } catch (e) {} }
+  function loadDraft() { scan = { stage: 0, qi: 0, answers: {} }; try { var s = JSON.parse(localStorage.getItem(draftKey) || "null"); if (s && s.answers) scan = s; } catch (e) {} }
+  function clearDraft() { try { localStorage.removeItem(draftKey); } catch (e) {} }
 
   /* ================= XP ================= */
   function questXp(id) { for (var i = 0; i < data.habits.length; i++) if (data.habits[i].id === id) return data.habits[i].xp || 10; return 10; }
@@ -602,8 +614,121 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     afterLoad();
   }
 
+  /* ================= Firebase (hosted version) ================= */
+  var FB_VER = "10.12.2", fb = null, fbUnsub = null;
+  var auth = { mode: "in", busy: false, msg: "", warn: false, email: "" };
+
+  function authError(e) {
+    var c = (e && e.code) || "";
+    return ({
+      "auth/invalid-credential": "That email and password don't match. Try again or reset your password.",
+      "auth/wrong-password": "That email and password don't match. Try again or reset your password.",
+      "auth/user-not-found": "No account with that email yet. Switch to Create account.",
+      "auth/email-already-in-use": "There's already an account with that email. Sign in instead.",
+      "auth/weak-password": "Use a password with at least 6 characters.",
+      "auth/invalid-email": "That email address doesn't look right.",
+      "auth/missing-password": "Enter your password.",
+      "auth/too-many-requests": "Too many tries. Wait a minute, then try again.",
+      "auth/network-request-failed": "No connection. Check your internet and try again.",
+      "auth/popup-closed-by-user": "Google sign-in was closed before it finished.",
+      "auth/cancelled-popup-request": "Google sign-in was closed before it finished.",
+      "auth/unauthorized-domain": "This site isn't allowed to sign in yet. In Firebase, add it under Authentication > Settings > Authorized domains.",
+      "auth/api-key-not-valid.-please-pass-a-valid-api-key.": "The Firebase settings in firebase-config.js aren't right. Copy them again from Firebase.",
+      "auth/invalid-api-key": "The Firebase settings in firebase-config.js aren't right. Copy them again from Firebase.",
+      "auth/operation-not-allowed": "This sign-in method is turned off. In Firebase, enable it under Authentication > Sign-in method."
+    })[c] || "Sign-in didn't work (" + (c || "unknown error") + "). Try again.";
+  }
+
+  async function initFirebase() {
+    var cfg = null;
+    try { cfg = (await import("./firebase-config.js")).default; } catch (e) {}
+    if (!cfg || !cfg.apiKey || /PASTE/i.test(cfg.apiKey)) { mode = "setup"; render(); return; }
+    try {
+      var base = "https://www.gstatic.com/firebasejs/" + FB_VER + "/";
+      var mods = await Promise.all([import(base + "firebase-app.js"), import(base + "firebase-auth.js"), import(base + "firebase-firestore.js")]);
+      var A = mods[1], F = mods[2];
+      var app = mods[0].initializeApp(cfg);
+      var settings = { ignoreUndefinedProperties: true };
+      try { settings.localCache = F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }); } catch (e) {}
+      fb = { A: A, F: F, auth: A.getAuth(app), db: F.initializeFirestore(app, settings) };
+    } catch (e) {
+      $("root").innerHTML = '<div class="boot"><span class="pill">System</span><div class="note warn">Couldn\'t load sign-in. Check your connection and reload.</div></div>';
+      return;
+    }
+    fb.A.getRedirectResult(fb.auth).catch(function (e) { auth.msg = authError(e); auth.warn = true; if (mode === "login") render(); });
+    fb.A.onAuthStateChanged(fb.auth, function (user) {
+      if (fbUnsub) { fbUnsub(); fbUnsub = null; }
+      data = { profile: null, habits: [], goals: [], days: {} };
+      loaded = false; store = null; ui = { tab: "quests", date: todayKey(), editing: false, confirmGoal: null, confirmRetake: false };
+      if (!user) { draftKey = "ledger-scan-draft"; mode = "login"; auth.busy = false; render(); return; }
+      auth.email = user.email || ""; auth.msg = ""; auth.busy = false;
+      draftKey = "ledger-scan-draft-" + user.uid;
+      mode = "loading"; render();
+      var col = fb.F.collection(fb.db, "users", user.uid, "data");
+      store = { save: function (docId, body) { return fb.F.setDoc(fb.F.doc(col, docId), body); } };
+      var timer = setTimeout(function () { if (!loaded) afterLoad(); setStatus("Can't reach the server. Changes are saved on this device and will sync when you're back online.", true); }, 10000);
+      fbUnsub = fb.F.onSnapshot(col, function (snap) {
+        applyDocs(snap.docs.map(function (d) { return { id: d.id, body: d.data() }; }));
+        if (!snap.metadata.fromCache) { clearTimeout(timer); if (statusWarn) setStatus(""); }
+        if (!loaded) afterLoad(); else if (mode === "app") render();
+      }, function (err) {
+        clearTimeout(timer);
+        setStatus(err && err.code === "permission-denied" ? "This account isn't allowed to save data. Ask the app owner to add your email." : "Lost the connection to your data. Reload to reconnect.", true);
+        if (!loaded) afterLoad();
+      });
+    });
+  }
+
+  function viewSetup() {
+    return '<div class="auth"><span class="pill" style="align-self:flex-start">System · setup needed</span><h1>Sign-in isn\'t set up yet.</h1>' +
+      '<p class="note" style="font-size:.95rem;margin:0">Add your Firebase settings to <span class="mono">firebase-config.js</span> to turn on accounts. The steps are in <span class="mono">SETUP.md</span>.</p>' +
+      '<button class="ghost" data-act="use-local">Try it on this device for now</button></div>';
+  }
+
+  var G_ICON = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.1 5.3-4.6 7l7.1 5.5c4.2-3.9 7.2-9.6 7.2-17z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.1-5.5c-2 1.4-4.6 2.2-8.8 2.2-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>';
+
+  function viewLogin() {
+    var m = auth.mode;
+    var h = hud({ active: 0, doneCount: 0, decrypting: true, back: false, title: "[System] identify player" }) +
+      '<div class="auth"><span class="pill" style="align-self:flex-start">System · sign in</span>' +
+      "<h1>" + (m === "up" ? "Create your account." : m === "reset" ? "Reset your password." : "Welcome back, player.") + "</h1>" +
+      '<p class="note" style="font-size:.95rem;margin:0">' + (m === "reset" ? "Enter your email and we'll send you a link to set a new password." : "Your quests, XP and log are saved to your account, so they follow you to any phone or computer.") + "</p>";
+    if (m !== "reset") h += '<button class="gbtn" data-act="google"' + (auth.busy ? " disabled" : "") + ">" + G_ICON + "Continue with Google</button><div class=\"or\">OR USE EMAIL</div>";
+    h += '<form data-form="login"><label class="label" for="auth-email">Email</label><input type="email" id="auth-email" autocomplete="email" required value="' + esc(auth.email) + '">';
+    if (m !== "reset") h += '<label class="label" for="auth-pass">Password</label><input type="password" id="auth-pass" autocomplete="' + (m === "up" ? "new-password" : "current-password") + '" minlength="6" required>';
+    h += '<button class="cta" type="submit"' + (auth.busy ? " disabled" : "") + ">" + (auth.busy ? "Working…" : m === "up" ? "Create account" : m === "reset" ? "Send reset link" : "Sign in") + "</button></form>";
+    if (auth.msg) h += '<p class="note' + (auth.warn ? " warn" : "") + '" role="status" style="margin:0">' + esc(auth.msg) + "</p>";
+    h += '<div class="switch">' +
+      (m === "in" ? '<button class="link" data-act="auth-mode" data-m="up">New here? Create account</button><button class="link" data-act="auth-mode" data-m="reset">Forgot password?</button>'
+        : '<button class="link" data-act="auth-mode" data-m="in">Back to sign in</button>') + "</div></div>";
+    return h;
+  }
+
+  async function doGoogle() {
+    if (!fb || auth.busy) return;
+    auth.busy = true; auth.msg = ""; render();
+    var provider = new fb.A.GoogleAuthProvider();
+    try { await fb.A.signInWithPopup(fb.auth, provider); }
+    catch (e) {
+      if (e && (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment")) { try { await fb.A.signInWithRedirect(fb.auth, provider); return; } catch (e2) { e = e2; } }
+      auth.busy = false; auth.msg = authError(e); auth.warn = true; if (mode === "login") render();
+    }
+  }
+
+  async function doEmail(email, pass) {
+    if (!fb || auth.busy) return;
+    auth.email = email; auth.busy = true; auth.msg = ""; render();
+    try {
+      if (auth.mode === "reset") {
+        await fb.A.sendPasswordResetEmail(fb.auth, email);
+        auth.busy = false; auth.mode = "in"; auth.warn = false; auth.msg = "Reset link sent. Check your inbox (and spam), then sign in with the new password."; render();
+      } else if (auth.mode === "up") await fb.A.createUserWithEmailAndPassword(fb.auth, email, pass);
+      else await fb.A.signInWithEmailAndPassword(fb.auth, email, pass);
+    } catch (e) { auth.busy = false; auth.msg = authError(e); auth.warn = true; if (mode === "login") render(); }
+  }
+
   async function init() {
-    if (!window.claude || typeof window.claude.use !== "function") return useLocal("Saved on this device only.");
+    if (!window.claude || typeof window.claude.use !== "function") return initFirebase();
     var db = null, user = null, id = null;
     try {
       var res = await Promise.all([window.claude.use("db"), window.claude.use("user"), window.claude.use("sample")]);
@@ -860,6 +985,9 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
       (ui.confirmRetake
         ? '<p class="note" style="margin:0">Retaking replaces your daily quests with a new set. Your history, XP and missions stay.</p><div class="row"><button class="btn" data-act="retake">Retake scan</button><button class="btn line" data-act="cancel-retake">Cancel</button></div>'
         : '<button class="btn line" data-act="ask-retake" style="align-self:flex-start">Retake the scan</button>') + "</div>";
+    if (fb && fb.auth.currentUser) {
+      h += '<div class="panel"><div class="panel-head"><h2>Account</h2></div><p class="note" style="margin:0;overflow-wrap:anywhere">Signed in as ' + esc(fb.auth.currentUser.email || "your Google account") + '. Your data syncs to any device you sign in on.</p><button class="btn line" data-act="sign-out" style="align-self:flex-start">Sign out</button></div>';
+    }
     return h;
   }
 
@@ -867,10 +995,12 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
   var TABS = [["quests", "Quests", "flag"], ["missions", "Missions", "target"], ["log", "Log", "log"], ["status", "Status", "bars"]];
   function render() {
     var root = $("root"), tabs = $("tabs");
-    if (mode !== "scan" && mode !== "unlock" && mode !== "intro") stopScramble();
+    if (mode !== "scan" && mode !== "unlock" && mode !== "intro" && mode !== "login") stopScramble();
     document.body.classList.toggle("has-tabs", mode === "app");
     tabs.hidden = mode !== "app";
-    if (mode === "loading") return;
+    if (mode === "loading") { root.innerHTML = '<div class="boot"><span class="pill">System</span><div class="note">Loading your data…</div></div>'; return; }
+    if (mode === "login") { root.innerHTML = viewLogin(); startScramble(); return; }
+    if (mode === "setup") { root.innerHTML = viewSetup(); return; }
     if (mode === "intro") { root.innerHTML = viewIntro(); startScramble(); return; }
     if (mode === "scan") { root.innerHTML = viewScan(); startScramble(); return; }
     if (mode === "unlock") { root.innerHTML = viewUnlock(); startScramble(); countUp(); return; }
@@ -1014,6 +1144,10 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     if (!el || el.tagName === "INPUT" || el.disabled) return;
     var act = el.dataset.act, id = el.dataset.id;
 
+    if (act === "google") { doGoogle(); return; }
+    if (act === "auth-mode") { auth.mode = el.dataset.m; auth.msg = ""; var em = $("auth-email"); if (em) auth.email = em.value; render(); return; }
+    if (act === "use-local") { mode = "loading"; useLocal("Saved on this device only."); return; }
+    if (act === "sign-out") { if (fb) fb.A.signOut(fb.auth); return; }
     if (act === "start-scan") { mode = "scan"; scan = { stage: 0, qi: 0, answers: {} }; render(); }
     else if (act === "skip-scan") { data.profile = { setupDone: true, scanXp: 0, updated: todayKey() }; saveProfile(); mode = "app"; render(); }
     else if (act === "scan-back") { if (mode === "scan") backScan(); }
@@ -1080,6 +1214,7 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
 
   document.addEventListener("submit", function (e) {
     var f = e.target; e.preventDefault();
+    if (f.dataset.form === "login") { var pw = $("auth-pass"); doEmail($("auth-email").value.trim(), pw ? pw.value : ""); return; }
     var input = f.querySelector("input"), val = (input.value || "").trim();
     if (!val) return;
     if (f.dataset.form === "add-quest") {

@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Wraps index.html in a full HTML document for hosting (claude.ai adds this wrapper itself).
+set -euo pipefail
+out="${1:-_site}"
+mkdir -p "$out"
+{
+  printf '%s\n' '<!doctype html>' '<html lang="en"><head>' \
+    '<meta charset="utf-8">' \
+    '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' \
+    '<meta name="theme-color" content="#0b0705">' \
+    '<meta name="apple-mobile-web-app-capable" content="yes">' \
+    '<meta name="mobile-web-app-capable" content="yes">' \
+    '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">' \
+    '<style>:root{padding-top:env(safe-area-inset-top,0px)}</style>' \
+    '</head><body>'
+  cat index.html
+  printf '%s\n' '</body></html>'
+} > "$out/index.html"
+cp firebase-config.js "$out/"
+echo "Built $out/index.html"
