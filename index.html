@@ -253,7 +253,7 @@ textarea { min-height: 110px; resize: vertical; }
 .switch { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 
 /* Train tab */
-.seg3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 4px; padding: 3px; border: 1px solid var(--line); border-radius: 8px; background: rgba(0,0,0,0.35); }
+.seg3 { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 4px; padding: 3px; border: 1px solid var(--line); border-radius: 8px; background: rgba(0,0,0,0.35); }
 .seg3 button { border: 0; border-radius: 6px; background: transparent; color: var(--muted); padding: 8px 4px; font-weight: 600; font-size: 0.85rem; }
 .seg3 button[aria-selected="true"] { background: var(--ember); color: #fff; box-shadow: 0 0 12px rgba(255,106,19,0.45); }
 .bodyform { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
@@ -265,11 +265,24 @@ textarea { min-height: 110px; resize: vertical; }
 .kv3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
 .kv3 div { border: 1px solid var(--line); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .wlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 0.92rem; }
-.wlist li { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px dashed var(--line); padding-bottom: 6px; }
-.wlist li span:first-child { min-width: 0; overflow-wrap: anywhere; }
-.wlist li span:last-child { color: var(--ember-hi); white-space: nowrap; font-size: 0.8rem; }
+.wlist li { display: flex; flex-direction: column; gap: 3px; border-bottom: 1px dashed var(--line); padding-bottom: 8px; }
+.wl { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.wn { min-width: 0; overflow-wrap: anywhere; }
+.wload { white-space: nowrap; font-family: var(--mono); font-size: 0.8rem; color: var(--ember-hi); }
+.wload b { color: var(--fg); font-size: 0.9rem; }
+.wact { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.wact .link { padding: 0; font-size: 0.8rem; }
+
 .rule { display: flex; flex-direction: column; gap: 2px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 .rule:last-child { border-bottom: 0; padding-bottom: 0; }
+.lift { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-top: 1px solid var(--line); }
+.lift:first-child { border-top: 0; padding-top: 2px; }
+.lift-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.lift-top b { min-width: 0; overflow-wrap: anywhere; font-size: 0.92rem; }
+.lift-vals { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+.lv { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.lv b { font-size: 0.95rem; color: var(--fg); }
+.lift.edit input { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 6px; background: rgba(0,0,0,0.35); padding: 9px 10px; color: var(--fg); font: inherit; }
 details.muscle { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
 details.muscle[open] { border-color: var(--line-strong); }
 details.muscle summary { list-style: none; cursor: pointer; padding: 12px; display: flex; align-items: center; gap: 10px; }
@@ -599,7 +612,7 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
   }
 
   /* ================= state ================= */
-  var data = { profile: null, habits: [], goals: [], days: {} };
+  var data = { profile: null, habits: [], goals: [], days: {}, lifts: {} };
   var mode = "loading";            // loading | intro | scan | unlock | boot | plan | app
   var scan = { stage: 0, qi: 0, answers: {} };
   var unlockFrom = 0;
@@ -637,6 +650,7 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
   function totalXp() {
     var xp = (data.profile && data.profile.scanXp) || 0;
     Object.keys(data.days).forEach(function (k) { xp += dayXp(k); });
+    Object.keys(data.lifts || {}).forEach(function (k) { var h = data.lifts[k] && data.lifts[k].history; if (Array.isArray(h)) xp += 25 * h.length; });
     return xp;
   }
   function dayRatio(k) {
@@ -672,6 +686,7 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
   }
   function saveHabits() { persist("habits", { list: data.habits }); }
   function saveGoals() { persist("goals", { list: data.goals }); }
+  function saveLifts() { persist("lifts", { items: data.lifts }); }
   function saveProfile() { persist("profile", data.profile); }
   function saveDay(k, delay) { persist("d-" + k, Object.assign({ date: k }, day(k)), delay); }
 
@@ -679,12 +694,13 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
   function setStatus(m, w) { statusMsg = m; statusWarn = !!w; var s = $("status"); if (s) { s.textContent = m; s.className = "note" + (w ? " warn" : ""); s.hidden = !m; } }
 
   function applyDocs(docs) {
-    var next = { profile: null, habits: [], goals: [], days: {} };
+    var next = { profile: null, habits: [], goals: [], days: {}, lifts: {} };
     docs.forEach(function (d) {
       var b = d.body || {};
       if (d.id === "profile") next.profile = b;
       else if (d.id === "habits") next.habits = (Array.isArray(b.list) ? b.list : []).map(function (h) { return { id: String(h.id), name: String(h.name || ""), xp: +h.xp || 10, stat: STATS[h.stat] ? h.stat : "WIL" }; });
       else if (d.id === "goals") next.goals = Array.isArray(b.list) ? b.list : [];
+      else if (d.id === "lifts") next.lifts = b.items && typeof b.items === "object" ? b.items : {};
       else if (d.id.indexOf("d-") === 0) next.days[d.id.slice(2)] = { done: Array.isArray(b.done) ? b.done : [], mood: b.mood || null, energy: b.energy || null, note: b.note || "", weight: +b.weight || null, workout: typeof b.workout === "string" ? b.workout : null };
     });
     data = next;
@@ -701,7 +717,7 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
 
   function useLocal(msg) {
     var KEY = "daily-ledger-v2";
-    try { var raw = localStorage.getItem(KEY); if (raw) { var s = JSON.parse(raw); data = { profile: s.profile || null, habits: s.habits || [], goals: s.goals || [], days: s.days || {} }; } } catch (e) {}
+    try { var raw = localStorage.getItem(KEY); if (raw) { var s = JSON.parse(raw); data = { profile: s.profile || null, habits: s.habits || [], goals: s.goals || [], days: s.days || {}, lifts: s.lifts || {} }; } } catch (e) {}
     store = { save: function () { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} return Promise.resolve(); } };
     statusMsg = msg;
     afterLoad();
@@ -751,7 +767,7 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     fb.A.getRedirectResult(fb.auth).catch(function (e) { auth.msg = authError(e); auth.warn = true; if (mode === "login") render(); });
     fb.A.onAuthStateChanged(fb.auth, function (user) {
       if (fbUnsub) { fbUnsub(); fbUnsub = null; }
-      data = { profile: null, habits: [], goals: [], days: {} };
+      data = { profile: null, habits: [], goals: [], days: {}, lifts: {} };
       loaded = false; store = null; ui = { tab: "quests", date: todayKey(), editing: false, confirmGoal: null, confirmRetake: false };
       if (!user) { draftKey = "ledger-scan-draft"; mode = "login"; auth.busy = false; render(); return; }
       auth.email = user.email || ""; auth.msg = ""; auth.busy = false;
@@ -1210,19 +1226,19 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
       ["Day B", [["Leg press or Bulgarian split squat", "3 × 8–12"], ["Overhead press", "3 × 6–8"], ["Chest-supported row", "3 × 8–12"], ["Seated leg curl", "3 × 10–15"], ["Overhead triceps extension", "2 × 10–15"], ["Standing calf raise", "3 × 10–15"]]]] },
     { id: "ul", name: "Upper / lower · 4 days", desc: "The best all-round split for most people after the first few months. Monday upper, Tuesday lower, Thursday upper, Friday lower. Every muscle twice a week, about 10–14 sets each.", days: [
       ["Upper 1", [["Bench press", "3 × 6–8"], ["Lat pulldown", "3 × 8–12"], ["Incline dumbbell press", "3 × 8–12"], ["Seated cable row", "3 × 10–12"], ["Lateral raise", "3 × 12–20"], ["Overhead triceps extension", "3 × 10–15"]]],
-      ["Lower 1", [["Squat", "4 × 6–8"], ["Romanian deadlift", "3 × 8–10"], ["Leg extension", "3 × 10–15"], ["Seated leg curl", "3 × 10–15"], ["Standing calf raise", "4 × 10–15"], ["Cable crunch", "3 × 10–15"]]],
+      ["Lower 1", [["Squat", "3 × 6–8"], ["Romanian deadlift", "3 × 8–10"], ["Leg extension", "3 × 10–15"], ["Seated leg curl", "3 × 10–15"], ["Standing calf raise", "3 × 10–15"], ["Cable crunch", "3 × 10–15"]]],
       ["Upper 2", [["Overhead press", "3 × 6–8"], ["Pull-ups or chin-ups", "3 × 6–10"], ["Machine chest press", "3 × 8–12"], ["Chest-supported row", "3 × 8–12"], ["Incline dumbbell curl", "3 × 10–15"], ["Face pull", "3 × 12–20"]]],
       ["Lower 2", [["Hip thrust", "3 × 8–12"], ["Leg press", "3 × 10–12"], ["Bulgarian split squat", "2 × 8–12"], ["Lying leg curl", "3 × 10–15"], ["Seated calf raise", "3 × 12–20"], ["Hanging leg raise", "3 × 10–15"]]]] },
     { id: "ppl", name: "Push / pull / legs · 6 days", desc: "For experienced lifters who like training often. Run it twice through the week (6 days) for about 12–18 sets per muscle. Drop to 3 days if recovery suffers.", days: [
-      ["Push", [["Bench press", "4 × 6–8"], ["Overhead press", "3 × 6–10"], ["Incline dumbbell press", "3 × 8–12"], ["Cable fly", "2 × 12–15"], ["Lateral raise", "4 × 12–20"], ["Overhead triceps extension", "3 × 10–15"]]],
+      ["Push", [["Bench press", "3 × 6–8"], ["Overhead press", "3 × 6–10"], ["Incline dumbbell press", "3 × 8–12"], ["Cable fly", "2 × 12–15"], ["Lateral raise", "3 × 12–20"], ["Overhead triceps extension", "3 × 10–15"]]],
       ["Pull", [["Pull-ups", "3 × 6–10"], ["Barbell or chest-supported row", "3 × 8–10"], ["Lat pulldown", "3 × 10–12"], ["Face pull", "3 × 15–20"], ["Incline dumbbell curl", "3 × 10–12"], ["Hammer curl", "2 × 10–15"]]],
-      ["Legs", [["Squat", "4 × 6–8"], ["Romanian deadlift", "3 × 8–10"], ["Leg press", "3 × 10–12"], ["Seated leg curl", "3 × 10–15"], ["Leg extension", "2 × 12–15"], ["Standing calf raise", "4 × 10–15"]]]] },
+      ["Legs", [["Squat", "3 × 6–8"], ["Romanian deadlift", "3 × 8–10"], ["Leg press", "3 × 10–12"], ["Seated leg curl", "3 × 10–15"], ["Leg extension", "2 × 12–15"], ["Standing calf raise", "3 × 10–15"]]]] },
     { id: "home", name: "Home · 3 days", desc: "Needs only a pair of adjustable dumbbells, a bench or sturdy chair, and ideally a doorframe pull-up bar. Push sets close to failure since loads are lighter.", days: [
       ["Day A", [["Goblet squat", "3 × 10–15"], ["Push-ups on handles", "3 × to 1–2 short of failure"], ["One-arm dumbbell row", "3 × 8–12"], ["Single-leg RDL", "3 × 8–12"], ["Lateral raise", "3 × 15–20"], ["Dumbbell curl", "2 × 10–15"]]],
       ["Day B", [["Bulgarian split squat", "3 × 8–12"], ["Seated dumbbell press", "3 × 8–12"], ["Pull-ups or inverted rows", "3 × 6–12"], ["Single-leg hip thrust", "3 × 10–15"], ["Overhead dumbbell extension", "3 × 10–15"], ["Single-leg calf raise", "3 × 12–20"]]]] }
   ];
   var TC_RULES = [
-    ["Volume", "10–20 hard sets per muscle per week", "Start near 10. Add sets only when progress stalls."],
+    ["Volume", "Max 3 working sets per exercise", "Reach 10–20 hard sets per muscle per week by spreading them across 2–4 exercises and 2 sessions. Warm-up sets don't count."],
     ["Frequency", "Each muscle 2× a week", "Split the week's sets across two sessions."],
     ["Effort", "End sets 0–3 reps from failure", "Leave 1–3 in the tank on squats and deadlifts; curls and raises can go to failure."],
     ["Reps", "5–30 reps all build muscle", "6–10 on big lifts, 10–20 on isolation work. Heavy sets build the most strength."],
@@ -1280,11 +1296,103 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     return n ? { avg: sum / n, n: n } : null;
   }
 
+  /* ---------- lifts: PRs and comfortable weights ---------- */
+  function liftKey(name) { return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60); }
+  function e1rm(w, r) { return w > 0 && r > 0 ? (r === 1 ? w : w * (1 + r / 30)) : 0; }
+  function liftScore(x) { return x ? (x.w > 0 ? e1rm(x.w, x.r) : x.r) : -1; }
+  function fmtSet(x) { return (x.w > 0 ? x.w + " lb" : "Bodyweight") + " × " + x.r; }
+  // Program exercise names → the library lift they use, so one logged number serves both.
+  var LIFT_ALIAS = {
+    "Squat": "Squat (back, front, hack or pendulum)", "Bench press": "Dumbbell or barbell bench press", "Lateral raise": "Lateral raise (dumbbell or cable)",
+    "Leg press or Bulgarian split squat": "Leg press", "Overhead press": "Overhead press (seated dumbbell or barbell)", "Seated dumbbell press": "Overhead press (seated dumbbell or barbell)",
+    "Chest-supported row": "Chest-supported or single-arm row", "Barbell or chest-supported row": "Chest-supported or single-arm row", "One-arm dumbbell row": "Chest-supported or single-arm row",
+    "Overhead triceps extension": "Overhead cable or dumbbell extension", "Overhead dumbbell extension": "Overhead cable or dumbbell extension",
+    "Standing calf raise": "Standing or leg-press calf raise", "Incline dumbbell press": "Incline press at 30–45°", "Seated cable row": "Wide-grip row (elbows out)",
+    "Pull-ups": "Pull-ups or chin-ups", "Pull-ups or inverted rows": "Pull-ups or chin-ups", "Hanging leg raise": "Hanging knee or leg raise", "Cable fly": "Cable or dumbbell fly"
+  };
+  function liftKeyFor(exName) { return liftKey(LIFT_ALIAS[exName] || exName); }
+  function pickKeys() { var o = {}; TC_MUSCLES.forEach(function (m) { m.picks.forEach(function (p) { o[liftKey(p[0])] = 1; }); }); return o; }
+  function roundW(w) { var step = w >= 60 ? 5 : 2.5; return Math.max(step, Math.round(w / step) * step); }
+
+  // Weight and sets for one program line, from the lifter's own numbers.
+  function prescribe(exName, scheme, idx) {
+    var m = /(\d+)\s*×\s*(\d+)(?:–(\d+))?/.exec(scheme || ""), k = liftKeyFor(exName), x = (data.lifts || {})[k] || {};
+    var sets = m ? Math.min(3, +m[1]) : 3, lo = m ? +m[2] : 8, hi = m && m[3] ? +m[3] : lo;
+    var b = data.profile && data.profile.body, a = (data.profile && data.profile.answers) || {};
+    var newbie = (b && b.exp === "new") || a.fitness === "beginner";
+    if (newbie && idx >= 2) sets = Math.min(sets, 2);
+    var res = { key: k, sets: sets, lo: lo, hi: hi, w: null, bw: false, reps: m ? (lo === hi ? String(lo) : lo + "–" + hi) : scheme, source: "" };
+    var cf = x.comfy, pr = x.pr;
+    if ((cf && cf.w === 0) || (!cf && pr && pr.w === 0)) {
+      var rr = cf ? cf.r : Math.max(1, Math.round(pr.r * 0.75));
+      res.bw = true; res.reps = String(Math.min(hi, rr)); res.source = cf ? "comfortable" : "PR";
+      return res;
+    }
+    if (cf && cf.w > 0) {
+      // Comfortable sets leave ~2 reps in reserve. Never prescribe more than the comfortable weight for the same or more reps.
+      var wc = e1rm(cf.w, cf.r + 2) / (1 + (lo + 2) / 30);
+      if (cf.r >= lo) wc = Math.min(wc, cf.w);
+      res.w = roundW(wc);
+    } else if (pr && pr.w > 0) {
+      res.w = roundW(e1rm(pr.w, pr.r) * 0.95 / (1 + (lo + 2) / 30));  // a PR is all-out, so shade it down
+    } else return res;
+    res.source = cf && cf.w > 0 ? "comfortable" : "PR";
+    return res;
+  }
+
+  function viewLifts() {
+    var L = data.lifts || {}, logged = Object.keys(L).filter(function (k) { return L[k] && (L[k].pr || L[k].comfy); }).length;
+    var prs = Object.keys(L).reduce(function (n, k) { return n + ((L[k] && L[k].history) || []).length; }, 0);
+    var h = '<div class="panel lit"><div class="hud-frame brk" style="position:absolute;inset:-5px;pointer-events:none"></div><div class="panel-head"><h2>Your lifts</h2><span class="xp">+25 XP per PR</span></div>' +
+      '<div class="kv"><div><span class="label">Lifts logged</span><span class="val">' + logged + '</span></div><div><span class="label">PRs set</span><span class="val">' + prs + "</span></div></div>" +
+      '<p class="note" style="margin:0"><b>PR</b> is your best set ever: the most weight for the reps you got. <b>Comfortable</b> is what you can lift for clean reps with good form and 2–3 reps left in the tank, without straining or pain. Train mostly at your comfortable weight; PRs show your progress.</p></div>';
+    h += TC_MUSCLES.map(function (m, mi) {
+      var keys = m.picks.map(function (p) { return liftKey(p[0]); });
+      var n = keys.filter(function (k) { return L[k] && (L[k].pr || L[k].comfy); }).length;
+      var open = (ui.openM || {})[mi] || keys.indexOf(ui.editLift) >= 0;
+      return '<details class="muscle" data-m="' + mi + '"' + (open ? " open" : "") + '><summary><span class="stat">' + esc(m.tag) + '</span><span class="mt"><b>' + esc(m.name) + "</b><small>" + (n ? n + " of " + keys.length + " lifts logged" : "No lifts logged yet") + "</small></span></summary>" +
+        '<div class="mbody">' + m.picks.map(function (p, pi) { return liftRow(p[0], keys[pi]); }).join("") + "</div></details>";
+    }).join("");
+    var pk = pickKeys(), seenK = {}, others = [];
+    progOf().days.forEach(function (d) { d[1].forEach(function (e) { var kk = liftKeyFor(e[0]); if (!pk[kk] && !seenK[kk]) { seenK[kk] = 1; others.push([e[0], kk]); } }); });
+    if (others.length) {
+      var openO = (ui.openM || {}).other || others.some(function (o) { return o[1] === ui.editLift; });
+      h += '<details class="muscle" data-m="other"' + (openO ? " open" : "") + '><summary><span class="stat">PROGRAM</span><span class="mt"><b>Other lifts in your program</b><small>' + esc(progOf().name) + "</small></span></summary>" +
+        '<div class="mbody">' + others.map(function (o) { return liftRow(o[0], o[1]); }).join("") + "</div></details>";
+    }
+    h += '<p class="note" style="margin:0">Estimated max uses the Epley formula: weight × (1 + reps ÷ 30). It\'s most accurate for sets of 10 reps or fewer. Never test a true one-rep max without a spotter and a proper warm-up.</p>';
+    return h;
+  }
+  function liftRow(name, k) {
+    var x = (data.lifts || {})[k] || {}, pr = x.pr, cf = x.comfy;
+    if (ui.editLift === k) {
+      return '<form class="lift edit" data-form="lift" data-k="' + esc(k) + '" data-name="' + esc(name) + '"><b>' + esc(name) + "</b>" +
+        '<span class="label">PR: best set ever</span><div class="row"><input id="lf-pw" type="number" inputmode="decimal" min="0" max="2000" step="0.5" placeholder="Weight (lb, 0 = bodyweight)" value="' + (pr ? pr.w : "") + '"><input id="lf-pr" type="number" inputmode="numeric" min="1" max="100" placeholder="Reps" value="' + (pr ? pr.r : "") + '" style="max-width:84px"></div>' +
+        '<span class="label">Comfortable: clean reps, 2–3 left in the tank</span><div class="row"><input id="lf-cw" type="number" inputmode="decimal" min="0" max="2000" step="0.5" placeholder="Weight (lb, 0 = bodyweight)" value="' + (cf ? cf.w : "") + '"><input id="lf-cr" type="number" inputmode="numeric" min="1" max="100" placeholder="Reps" value="' + (cf ? cf.r : "") + '" style="max-width:84px"></div>' +
+        '<div class="row"><button class="btn" type="submit">Save</button><button class="btn line" type="button" data-act="lift-cancel">Cancel</button>' + (pr || cf ? '<button class="x" type="button" data-act="lift-clear" data-k="' + esc(k) + '" style="margin-left:auto">Clear</button>' : "") + "</div></form>";
+    }
+    var body = "";
+    if (pr) {
+      var est = pr.w > 0 ? e1rm(pr.w, pr.r) : 0;
+      body += '<span class="lv"><span class="label">PR</span><b class="mono">' + fmtSet(pr) + "</b>" + (est ? '<span class="note">est. max ' + Math.round(est) + " lb</span>" : "") + "</span>";
+    }
+    if (cf) body += '<span class="lv"><span class="label">Comfortable</span><b class="mono">' + fmtSet(cf) + "</b></span>";
+    var sugg = "";
+    if (pr && pr.w > 0) {
+      var e = e1rm(pr.w, pr.r), lo = Math.round(e * 0.65 / 5) * 5, hi = Math.round(e * 0.75 / 5) * 5;
+      sugg = '<span class="note">Suggested working weight for 8–12 reps: <b class="mono">' + lo + "–" + hi + " lb</b>" + (cf && cf.w > hi * 1.1 ? ". Your comfortable weight is above this, so check your form isn't slipping." : "") + "</span>";
+    }
+    return '<div class="lift"><div class="lift-top"><b>' + esc(name) + '</b><button class="link" data-act="lift-edit" data-k="' + esc(k) + '">' + (pr || cf ? "Update" : "Add") + "</button></div>" +
+      (body ? '<div class="lift-vals">' + body + "</div>" + sugg : "") +
+      (x.history && x.history.length > 1 ? '<span class="note">PR history: ' + x.history.slice(-4).map(function (hh) { return fmtSet(hh) + " (" + esc(fmtShort(hh.date)) + ")"; }).join(" → ") + "</span>" : "") + "</div>";
+  }
+
   function viewTrain() {
     var sec = ui.trainSec || "plan", h = "";
-    h += '<div class="seg3" role="tablist">' + [["plan", "My plan"], ["muscles", "Muscles"], ["rules", "Rules"]].map(function (s) {
+    h += '<div class="seg3" role="tablist">' + [["plan", "My plan"], ["lifts", "Lifts"], ["muscles", "Muscles"], ["rules", "Rules"]].map(function (s) {
       return '<button role="tab" data-act="train-sec" data-v="' + s[0] + '" aria-selected="' + (sec === s[0]) + '">' + s[1] + "</button>"; }).join("") + "</div>";
 
+    if (sec === "lifts") return h + viewLifts();
     if (sec === "muscles") {
       return h + '<p class="note" style="margin:0">Top picks for each muscle, ranked by how well they load it through its full range and what the studies show. Pick 1–2 per muscle.</p>' +
         '<div style="display:flex;flex-direction:column;gap:8px">' + TC_MUSCLES.map(function (m) {
@@ -1351,10 +1459,20 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
       '<label><span class="label">Program</span><select id="prog-select">' + TC_PROGS.map(function (p) { return '<option value="' + p.id + '"' + (p.id === prog.id ? " selected" : "") + ">" + esc(p.name) + "</option>"; }).join("") + "</select></label>" +
       '<p class="note" style="margin:0">' + esc(prog.desc) + "</p>" +
       '<div class="panel-head"><span class="sys">' + (doneToday ? "[System] cleared today" : "[System] next up") + '</span><span class="mono note">' + week + " this week</span></div>" +
-      "<h3>" + esc(shown[0]) + '</h3><ol class="wlist">' + shown[1].map(function (e) { return "<li><span>" + esc(e[0]) + '</span><span class="mono">' + esc(e[1]) + "</span></li>"; }).join("") + "</ol>" +
+      "<h3>" + esc(shown[0]) + '</h3><ol class="wlist">' + shown[1].map(function (e, ei) {
+        var r = prescribe(e[0], e[1], ei), load;
+        if (r.w) load = '<b class="mono">' + r.w + " lb</b> · " + r.sets + " × " + r.reps;
+        else if (r.bw) load = '<b class="mono">Bodyweight</b> · ' + r.sets + " × " + r.reps;
+        else load = r.sets + " × " + r.reps;
+        var warm = ei === 0 && r.w && r.w >= 45 ? '<span class="note">Warm up: ' + roundW(r.w * 0.5) + " lb × 8, then " + roundW(r.w * 0.75) + " lb × 4</span>" : "";
+        return '<li><div class="wl"><span class="wn">' + esc(e[0]) + '</span><span class="wload">' + load + "</span></div>" + warm +
+          (r.w || r.bw
+            ? '<div class="wact"><span class="note">From your ' + r.source + " numbers</span>" + (r.w ? '<button class="link" data-act="lift-bump" data-k="' + esc(r.key) + '" data-name="' + esc(LIFT_ALIAS[e[0]] || e[0]) + '" data-w="' + r.w + '" data-lo="' + r.lo + '">Hit ' + r.hi + " on all sets? Add weight</button>" : "") + "</div>"
+            : '<div class="wact"><button class="link" data-act="lift-goto" data-k="' + esc(r.key) + '">Set your weight</button><span class="note">to get a target</span></div>') + "</li>";
+      }).join("") + "</ol>" +
       (doneToday ? '<div class="cleared">[SYSTEM] WORKOUT CLEARED · +15 XP</div><button class="link" data-act="workout-undo" style="align-self:flex-start">Undo</button>'
         : '<button class="cta" data-act="workout-done" data-v="' + esc(shown[0]) + '">Mark workout done</button>') +
-      '<p class="note" style="margin:0">Leave 1–3 reps in the tank on the first exercise, push the rest close to failure. When every set hits the top of the rep range, add weight.</p></div>';
+      '<p class="note" style="margin:0">Working sets are capped at 3. Targets aim for the bottom of each rep range with about 2 reps left in the tank. When every set reaches the top of the range, tap Add weight. Skip it on any day a lift hurts.</p></div>';
     return h;
   }
 
@@ -1571,6 +1689,15 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     else if (act === "cancel-del") { ui.confirmGoal = null; render(); }
     else if (act === "del-goal") { data.goals = data.goals.filter(function (g) { return g.id !== id; }); ui.confirmGoal = null; saveGoals(); render(); }
     else if (act === "train-sec") { ui.trainSec = el.dataset.v; render(); }
+    else if (act === "lift-edit") { ui.editLift = el.dataset.k; render(); var fw = $("lf-pw"); if (fw) fw.focus(); }
+    else if (act === "lift-goto") { ui.trainSec = "lifts"; ui.editLift = el.dataset.k; render(); var fe = document.querySelector("form[data-form=lift]"); if (fe) { fe.scrollIntoView({ block: "center" }); var pw2 = $("lf-pw"); if (pw2) pw2.focus({ preventScroll: true }); } }
+    else if (act === "lift-bump") {
+      var bk = el.dataset.k, bw0 = +el.dataset.w, nw = bw0 + (bw0 >= 60 ? 5 : 2.5), bc = Object.assign({}, (data.lifts || {})[bk] || {});
+      bc.name = bc.name || el.dataset.name; bc.comfy = { w: nw, r: +el.dataset.lo, date: todayKey() };
+      data.lifts = Object.assign({}, data.lifts || {}); data.lifts[bk] = bc; saveLifts(); toast("Next time: " + nw + " lb"); render();
+    }
+    else if (act === "lift-cancel") { ui.editLift = null; render(); }
+    else if (act === "lift-clear") { var cl = Object.assign({}, data.lifts); delete cl[el.dataset.k]; data.lifts = cl; ui.editLift = null; saveLifts(); render(); }
     else if (act === "edit-body") { ui.editBody = true; render(); }
     else if (act === "cancel-body") { ui.editBody = false; render(); }
     else if (act === "use-avg") { data.profile = Object.assign({}, data.profile, { body: Object.assign({}, data.profile.body, { lb: +el.dataset.v }) }); saveProfile(); toast("Numbers updated"); render(); }
@@ -1600,6 +1727,23 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
       if (!body.sex) return;
       data.profile = Object.assign({}, data.profile || {}, { body: body }); ui.editBody = false; saveProfile(); toast("Numbers saved"); render(); return;
     }
+    if (f.dataset.form === "lift") {
+      var k = f.dataset.k, cur = Object.assign({}, (data.lifts || {})[k] || {}), t = todayKey(), msg = "";
+      function set(wId, rId) { var w = +$(wId).value, r = Math.round(+$(rId).value); if ($(rId).value === "" || !(r >= 1)) return null; return { w: Math.max(0, Math.round((w || 0) * 2) / 2), r: Math.min(100, r), date: t }; }
+      var npr = set("lf-pw", "lf-pr"), ncf = set("lf-cw", "lf-cr");
+      cur.name = f.dataset.name;
+      if (npr) {
+        var hist = (cur.history || []).slice();
+        var best = hist.reduce(function (m, x) { return Math.max(m, liftScore(x)); }, -1);
+        var sameAsOld = cur.pr && cur.pr.w === npr.w && cur.pr.r === npr.r;
+        if (!sameAsOld && liftScore(npr) > best) { hist.push(npr); msg = hist.length > 1 ? "New PR! +25 XP" : "PR logged · +25 XP"; }
+        cur.history = hist; cur.pr = sameAsOld ? cur.pr : npr;
+      }
+      if (ncf) cur.comfy = ncf;
+      if (!npr && !ncf) return;
+      data.lifts = Object.assign({}, data.lifts || {}); data.lifts[k] = cur; ui.editLift = null; saveLifts();
+      toast(msg || "Saved"); render(); return;
+    }
     if (f.dataset.form === "weigh") {
       var w = Math.round((+$("weigh-lb").value || 0) * 10) / 10; if (w < 60 || w > 600) return;
       var had = !!day(todayKey()).weight;
@@ -1618,6 +1762,11 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
       if ($("step-" + gid)) $("step-" + gid).focus();
     }
   });
+
+  document.addEventListener("toggle", function (e) {
+    var t = e.target; if (!t.matches || !t.matches("details[data-m]")) return;
+    ui.openM = ui.openM || {}; ui.openM[t.dataset.m] = t.open;
+  }, true);
 
   var noteHadXp = false;
   document.addEventListener("focusin", function (e) { if (e.target.id === "note") noteHadXp = (day(ui.date).note || "").trim().length >= 20; });
