@@ -306,15 +306,38 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     home: '<path d="M3 11l9-7 9 7M5 10v10h14V10"/>',
     phone: '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>'
   };
+  function lvl(n) { var o = ""; for (var i = 1; i <= 4; i++) { var h = 3 + i * 4; o += '<rect x="' + (i * 5 - 2) + '" y="' + (21 - h) + '" width="3" height="' + h + '" rx="1" fill="currentColor" stroke="none" opacity="' + (i <= n ? 1 : 0.22) + '"/>'; } return o; }
+  P.lvl1 = lvl(1); P.lvl2 = lvl(2); P.lvl3 = lvl(3); P.lvl4 = lvl(4);
   function ic(name, cls) { return '<svg class="i' + (cls ? " " + cls : "") + '" viewBox="0 0 24 24" aria-hidden="true">' + (P[name] || "") + "</svg>"; }
 
   /* ================= the scan ================= */
+  var ALL = "Pick all that apply.";
+  var TRIES_OPTS = [["first", "This is my first real try"], ["few", "Once or twice"], ["several", "3 to 5 times"], ["lost", "I've lost count"]];
+  var TRIGGER_OPTS = [["stress", "Stress"], ["boredom", "Boredom"], ["alone", "Being alone"], ["night", "Late at night"],
+    ["social", "Other people around me"], ["mood", "Feeling down or anxious"], ["auto", "Pure habit, I do it on autopilot"]];
+  var VICE_OPTS = [["phone", "Phone & social media"], ["porn", "Porn"], ["smoking", "Smoking or vaping"], ["gaming", "Gaming"],
+    ["junk", "Junk food"], ["alcohol", "Alcohol"], ["procrastination", "Procrastination"], ["none", "None of these really"]];
+  var CUT_BACK = { phone: 1, gaming: 1, junk: 1, procrastination: 1 };
+  var AREA_Q = {
+    health: { q: "What do you want from your health and fitness?", opts: [["fat", "Lose fat"], ["muscle", "Build muscle"], ["strength", "Get stronger"], ["energy", "More energy and stamina"], ["feel", "Feel better in my body"]] },
+    mental: { q: "What do you want to work on for your mental health?", opts: [["stress", "Stress and anxiety"], ["mood", "Low mood"], ["overthink", "Overthinking"], ["focus", "Focus and attention"], ["worth", "Self-worth"]] },
+    career: { q: "What would move your work or money forward?", opts: [["job", "Finding a better job"], ["raise", "Earning more where I am"], ["business", "Starting or growing a business"], ["save", "Saving and budgeting"], ["skill", "Learning a valuable skill"]] },
+    discipline: { q: "Where does your discipline break down?", opts: [["mornings", "Getting going in the morning"], ["plans", "Sticking to my plans"], ["finish", "Finishing what I start"], ["distract", "Distractions"], ["nights", "Evenings and late nights"]] },
+    relationships: { q: "Which parts of your relationships need work?", opts: [["friends", "Making new friends"], ["romantic", "Dating or my partner"], ["family", "Family"], ["confidence", "Confidence around people"], ["boundaries", "Setting boundaries"]] },
+    learning: { q: "What do you want to learn?", opts: [["books", "Read more books"], ["language", "A new language"], ["work", "A skill for work"], ["creative", "An instrument or creative skill"], ["school", "School or exams"]] },
+    spirit: { q: "What would spiritual growth look like for you?", opts: [["prayer", "Daily prayer"], ["meditate", "Meditation"], ["scripture", "Reading scripture or wisdom books"], ["gratitude", "Gratitude"], ["service", "Community and service"]] },
+    rebuild: { q: "What are you rebuilding from?", opts: [["breakup", "A breakup"], ["job", "Losing a job"], ["health", "A health setback"], ["loss", "Losing someone"], ["burnout", "Burnout"], ["fresh", "I just need a fresh start"]] }
+  };
+  function arr(x) { return Array.isArray(x) ? x : x ? [x] : []; }
+  function vicesOf(a) { return arr(a.vice).filter(function (v) { return v !== "none"; }); }
+  function viceLabel(v) { for (var i = 0; i < VICE_OPTS.length; i++) if (VICE_OPTS[i][0] === v) return VICE_OPTS[i][1]; return v; }
+
   var STAGES = [
     { key: "focus", label: "Focus", icon: "target", qs: [
       { id: "state", q: "Where is your life at right now?", opts: [
         ["good", "Honestly, it's good"], ["ok", "It's alright and I want more"], ["meh", "Not bad, not good"],
         ["low", "I'm down most days"], ["lowest", "I'm at my lowest and need a reset"]] },
-      { id: "areas", q: "Which parts of your life need the most work?", sub: "Pick up to 3, most important first.", multi: 3, opts: [
+      { id: "areas", q: "Which parts of your life do you want to work on?", sub: "Pick as many as you like, most important first.", multi: true, ranked: true, opts: [
         ["health", "Health & fitness", "dumbbell"], ["mental", "Mental health", "heart"], ["career", "Career & money", "case"],
         ["discipline", "Discipline", "flame"], ["relationships", "Relationships", "people"], ["learning", "Learning", "book"],
         ["spirit", "Spiritual growth", "sun"], ["rebuild", "Rebuilding after a hard time", "sunrise"]] }
@@ -323,10 +346,10 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
       { id: "fitness", q: "Where's your fitness right now?", opts: [
         ["beginner", "Starting from zero"], ["inconsistent", "I've tried, but never stick with it"],
         ["sometimes", "I work out sometimes"], ["active", "Already active, I want more"]] },
-      { id: "blocker", q: "What gets in the way the most?", opts: [
+      { id: "blocker", q: "What gets in the way?", sub: ALL, multi: true, opts: [
         ["time", "No time"], ["motivation", "No motivation"], ["start", "Not sure where to start"],
         ["quit", "I quit after a few days"], ["injury", "An injury or health issue"]] },
-      { id: "access", q: "What do you have access to?", sub: "Select all that apply.", multi: 5, opts: [
+      { id: "access", q: "What do you have access to?", sub: ALL, multi: true, exclusive: "none", opts: [
         ["gym", "A gym or weights", "dumbbell"], ["pool", "A pool", "wave"], ["bike", "A bike", "bike"],
         ["park", "A park or a safe running route", "tree"], ["none", "None of these", "x"]] },
       { id: "eating", q: "How would you describe how you eat?", opts: [
@@ -334,19 +357,16 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
         ["convenience", "Mostly fast or convenience food"], ["unaware", "I barely think about it"]] }
     ] },
     { key: "goals", label: "Goals", icon: "flag", qs: [
-      { id: "vice", q: "Which habit is costing you the most?", opts: [
-        ["phone", "Phone & social media"], ["porn", "Porn"], ["smoking", "Smoking or vaping"], ["gaming", "Gaming"],
-        ["junk", "Junk food"], ["alcohol", "Alcohol"], ["procrastination", "Procrastination"], ["none", "None of these really"]] },
-      { id: "tries", q: "How many times have you tried to change it?", when: function (a) { return a.vice && a.vice !== "none"; }, opts: [
-        ["first", "This is my first real try"], ["few", "Once or twice"], ["several", "3 to 5 times"], ["lost", "I've lost count"]] },
-      { id: "trigger", q: "What usually pulls you back in?", when: function (a) { return a.vice && a.vice !== "none"; }, opts: [
-        ["stress", "Stress"], ["boredom", "Boredom"], ["alone", "Being alone"], ["night", "Late at night"], ["social", "Other people around me"]] },
-      { id: "relArea", q: "Which part of your relationships needs the most work?", when: function (a) { return (a.areas || []).indexOf("relationships") >= 0; }, opts: [
-        ["friends", "Making new friends"], ["romantic", "Dating or my partner"], ["family", "Family"],
-        ["confidence", "Confidence around people"], ["boundaries", "Setting boundaries"]] },
-      { id: "win", q: "What would a real win look like 90 days from now?", opts: [
-        ["body", "A stronger, fitter body"], ["mind", "A calmer, clearer head"], ["habit", "That bad habit, gone for good"],
-        ["career", "My work or money moving forward"], ["people", "Better relationships"], ["proud", "Being proud of who I am"]] },
+      { id: "vice", q: "Which habits are costing you?", sub: ALL, multi: true, exclusive: "none", opts: VICE_OPTS },
+      { each: vicesOf, make: function (v) {
+        var name = viceLabel(v).toLowerCase();
+        return [{ id: "tries_" + v, q: "How many times have you tried to " + (CUT_BACK[v] ? "cut back on " : "quit ") + name + "?", opts: TRIES_OPTS },
+          { id: "trigger_" + v, q: "What pulls you back into " + name + "?", sub: ALL, multi: true, opts: TRIGGER_OPTS }]; } },
+      { each: function (a) { return arr(a.areas).filter(function (x) { return AREA_Q[x]; }); }, make: function (ar) {
+        return { id: "area_" + ar, q: AREA_Q[ar].q, sub: ALL, multi: true, opts: AREA_Q[ar].opts }; } },
+      { id: "win", q: "What would real wins look like 90 days from now?", sub: ALL, multi: true, opts: [
+        ["body", "A stronger, fitter body"], ["mind", "A calmer, clearer head"], ["habit", "Bad habits gone for good"],
+        ["career", "My work or money moving forward"], ["people", "Better relationships"], ["skill", "A new skill learned"], ["proud", "Being proud of who I am"]] },
       { id: "proud", q: "When did you last feel proud of yourself?", opts: [
         ["today", "Today"], ["days", "A few days ago"], ["weeks", "A few weeks ago"], ["months", "Months ago"], ["never", "So long I can't remember"]] }
     ] },
@@ -356,7 +376,7 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
         ["struggle", "I struggle with it a lot"], ["chaos", "My schedule is all over the place"]] },
       { id: "wake", q: "What time do you need to be up on a normal day?", opts: [
         ["5", "Around 5:00"], ["6", "Around 6:00"], ["7", "Around 7:00"], ["8", "Around 8:00"], ["9", "9:00 or later"]] },
-      { id: "sleepHelp", q: "Want help building a sleep routine?", opts: [
+      { id: "sleepHelp", q: "Want help building a sleep routine?", sub: ALL, multi: true, exclusive: "no", opts: [
         ["earlier", "Help me wake up earlier", "sunrise"], ["enough", "Help me get enough sleep", "moon"],
         ["winddown", "Help me wind down without screens", "phone"], ["no", "Not right now", "x"]] }
     ] },
@@ -369,9 +389,10 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
         ["shift", "Shift work or nights"], ["chaos", "Pretty chaotic right now"]] },
       { id: "path", q: "Which feels more true?", opts: [
         ["identity", "I want to become someone who lives with discipline"], ["results", "I want to hit my goals and see real results"]] },
-      { id: "drive", q: "What's driving you?", sub: "Pick up to 3.", multi: 3, opts: [
+      { id: "drive", q: "What's driving you?", sub: "Pick as many as you like.", multi: true, opts: [
         ["energy", "Health & energy", "bolt"], ["peace", "Peace of mind", "leaf"], ["achieve", "Achievement & success", "trophy"],
-        ["freedom", "Freedom", "feather"], ["faith", "Faith & purpose", "sun"], ["connection", "Connection", "people"], ["growth", "Personal growth", "sprout"]] }
+        ["freedom", "Freedom", "feather"], ["faith", "Faith & purpose", "sun"], ["connection", "Connection", "people"], ["growth", "Personal growth", "sprout"],
+        ["family", "My family", "home"], ["prove", "Proving something to myself", "flame"]] }
     ] },
     { key: "pace", label: "Pace", icon: "bars", qs: [
       { id: "downtime", q: "Where do you spend most of your downtime?", opts: [
@@ -380,19 +401,31 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
       { id: "time", q: "How much time can you give this each day?", opts: [
         ["15", "About 15 minutes", "clock"], ["30", "About 30 minutes", "clock"], ["60", "About an hour", "clock"], ["120", "2 hours or more", "clock"]] },
       { id: "pace", q: "How hard should the system push you?", opts: [
-        ["gentle", "Gentle steps", "bars"], ["steady", "Steady growth", "bars"], ["push", "Push me", "bars"], ["allin", "Go all in", "bars"]] }
+        ["gentle", "Gentle steps", "lvl1"], ["steady", "Steady growth", "lvl2"], ["push", "Push me", "lvl3"], ["allin", "Go all in", "lvl4"]] }
     ] }
   ];
   var STAGE_XP = 50;
 
+  function optsFor(qid) {
+    if (qid.indexOf("tries_") === 0) return TRIES_OPTS;
+    if (qid.indexOf("trigger_") === 0) return TRIGGER_OPTS;
+    if (qid.indexOf("area_") === 0) return (AREA_Q[qid.slice(5)] || { opts: [] }).opts;
+    for (var s = 0; s < STAGES.length; s++) for (var i = 0; i < STAGES[s].qs.length; i++) if (STAGES[s].qs[i].id === qid) return STAGES[s].qs[i].opts;
+    return [];
+  }
   function optLabel(qid, v) {
-    for (var s = 0; s < STAGES.length; s++) for (var i = 0; i < STAGES[s].qs.length; i++) {
-      var q = STAGES[s].qs[i]; if (q.id !== qid) continue;
-      for (var j = 0; j < q.opts.length; j++) if (q.opts[j][0] === v) return q.opts[j][1];
-    }
+    var o = optsFor(qid);
+    for (var j = 0; j < o.length; j++) if (o[j][0] === v) return o[j][1];
     return v == null ? "" : String(v);
   }
-  function visibleQs(stageIdx, a) { return STAGES[stageIdx].qs.filter(function (q) { return !q.when || q.when(a); }); }
+  function visibleQs(stageIdx, a) {
+    var out = [];
+    STAGES[stageIdx].qs.forEach(function (q) {
+      if (q.each) q.each(a).forEach(function (v) { out = out.concat(q.make(v)); });
+      else if (!q.when || q.when(a)) out.push(q);
+    });
+    return out;
+  }
 
   /* ================= ranks + XP ================= */
   var TIERS = ["Bronze", "Silver", "Gold", "Platinum", "Diamond"], ROMAN = ["V", "IV", "III", "II", "I"];
@@ -410,100 +443,123 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
 
   function buildPlan(a) {
     var pace = a.pace || "steady";
+    var areas = arr(a.areas), vices = vicesOf(a), wins = arr(a.win), help = arr(a.sleepHelp), blockers = arr(a.blocker);
     var load = { gentle: 4, steady: 5, push: 6, allin: 7 }[pace];
+    if (areas.length + vices.length >= 5) load += 1;
     if (a.routine === "shift" || a.routine === "chaos") load = Math.max(3, load - 1);
     var bump = { gentle: 0, steady: 0, push: 10, allin: 20 }[pace];
     var mins = { "15": 15, "30": 20, "60": 30, "120": 45 }[a.time || "30"] + bump;
-    if (a.fitness === "beginner" || a.blocker === "injury") mins = Math.min(mins, 20);
+    var injured = blockers.indexOf("injury") >= 0;
+    if (a.fitness === "beginner" || injured) mins = Math.min(mins, 20);
     if (a.fitness === "active") mins += 15;
     var deep = { "15": 25, "30": 30, "60": 45, "120": 90 }[a.time || "30"];
     var wakeM = (+(a.wake || 7)) * 60, bedM = wakeM - 8 * 60 - 30;
-    var quests = [], seen = {};
-    function add(name, xp, stat) { if (!seen[name]) { seen[name] = 1; quests.push({ name: name, xp: xp, stat: stat }); } }
 
-    var vice = {
+    var VQ = {
       phone: ["No phone for the first hour after waking", 15], porn: ["Clean day: no porn", 20], smoking: ["Smoke-free day", 20],
       gaming: ["No gaming until every other quest is done", 15], junk: ["No junk food today", 15], alcohol: ["Alcohol-free day", 20],
       procrastination: ["Do the hardest task first, 25 focused minutes", 15]
-    }[a.vice];
-    if (vice) add(vice[0], vice[1], "WIL");
+    };
+    var bedTxt = hhmm(bedM), windTxt = hhmm(bedM - 60);
+    var SUBQ = {
+      health: { fat: ["Hit 8,000 steps", 10, "VIT"], muscle: ["Hit your protein target", 10, "VIT"], strength: ["Log every set of your workout", 5, "STR"], energy: ["Drink 2 litres of water", 10, "VIT"], feel: ["10 minutes of stretching", 10, "STR"] },
+      mental: { stress: ["10 minutes of breathing or a walk, no phone", 10, "SPI"], mood: ["Get 10 minutes of daylight", 10, "SPI"], overthink: ["5-minute brain dump on paper", 10, "SPI"], focus: ["One 25-minute focus block, phone in another room", 10, "INT"], worth: ["Write one thing you did well today", 5, "SPI"] },
+      career: { job: ["Apply to one job or message one contact", 15, "INT"], raise: ["Deep work on your career, " + deep + " min", 15, "INT"], business: ["Work on your business, " + deep + " min", 15, "INT"], save: ["Track every dollar you spend today", 10, "WIL"], skill: ["Practice a career skill, " + deep + " min", 15, "INT"] },
+      discipline: { mornings: ["Same 3-step morning routine", 10, "WIL"], plans: ["Plan tomorrow before bed", 10, "WIL"], finish: ["Finish one task you already started", 10, "WIL"], distract: ["Phone in another room during focus time", 10, "WIL"], nights: ["Start winding down by " + windTxt, 10, "WIL"] },
+      relationships: { friends: ["Start one real conversation with someone new", 10, "CHA"], romantic: ["Do one thoughtful thing for someone you care about", 10, "CHA"], family: ["Call or message someone in your family", 10, "CHA"], confidence: ["Say one thing you'd normally hold back", 10, "CHA"], boundaries: ["Say no to one thing that drains you", 10, "CHA"] },
+      learning: { books: ["Read 20 pages", 10, "INT"], language: ["15 minutes of language practice", 10, "INT"], work: ["Study a work skill, 30 min", 10, "INT"], creative: ["Practice your instrument or craft, 20 min", 10, "INT"], school: ["Study session, " + deep + " min", 15, "INT"] },
+      spirit: { prayer: ["Pray for 10 minutes", 10, "SPI"], meditate: ["Meditate for 10 minutes", 10, "SPI"], scripture: ["Read scripture or a wisdom book, 10 min", 10, "SPI"], gratitude: ["Write 3 things you're grateful for", 5, "SPI"], service: ["Do one kind thing for someone", 10, "CHA"] },
+      rebuild: { breakup: ["Do one thing just for you", 10, "SPI"], job: ["One step toward your next job", 15, "INT"], health: ["Follow your recovery plan today", 10, "VIT"], loss: ["Talk to someone you trust", 10, "CHA"], burnout: ["Take a real 20-minute break, no screens", 10, "SPI"], fresh: ["One small win: tidy or fix one thing", 10, "WIL"] }
+    };
+    var AREA_DEFAULT = { health: "energy", mental: "stress", career: "raise", discipline: "plans", relationships: "family", learning: "books", spirit: "meditate", rebuild: "fresh" };
 
-    var acc = a.access || [], act;
-    if (a.blocker === "injury") act = "Easy mobility or walk";
+    // Candidates in priority order; the pace sets how many make the cut.
+    var cands = [];
+    function cand(x) { if (x) cands.push({ name: x[0], xp: x[1], stat: x[2] || "WIL" }); }
+    if (vices[0]) cand(VQ[vices[0]].concat("WIL"));
+    var acc = arr(a.access), act;
+    if (injured) act = "Easy mobility or walk";
     else if (acc.indexOf("gym") >= 0 && a.fitness !== "beginner") act = "Gym session";
     else if (acc.indexOf("gym") >= 0) act = "Gym: machines and walking";
     else if (acc.indexOf("park") >= 0) act = a.fitness === "beginner" ? "Brisk walk" : "Run or brisk walk";
     else if (acc.indexOf("bike") >= 0) act = "Bike ride";
     else if (acc.indexOf("pool") >= 0) act = "Swim";
     else act = a.fitness === "beginner" ? "Brisk walk" : "Bodyweight workout";
-    add(act + ", " + mins + " min", a.fitness === "active" ? 20 : 15, "STR");
+    cand([act + ", " + mins + " min", a.fitness === "active" ? 20 : 15, "STR"]);
+    if (help.indexOf("earlier") >= 0) cand(["Up by " + hhmm(wakeM) + ", no snooze", 10, "VIT"]);
+    else if (help.indexOf("winddown") >= 0) cand(["Screens off by " + hhmm(bedM - 30), 10, "VIT"]);
+    else cand(["In bed by " + bedTxt, 10, "VIT"]);
+    // First pick of each area, then the other vices, then remaining picks.
+    areas.forEach(function (ar) { var subs = arr(a["area_" + ar]); cand(SUBQ[ar] && SUBQ[ar][subs[0] || AREA_DEFAULT[ar]]); });
+    vices.slice(1).forEach(function (v) { cand(VQ[v].concat("WIL")); });
+    areas.forEach(function (ar) { arr(a["area_" + ar]).slice(1).forEach(function (s) { cand(SUBQ[ar] && SUBQ[ar][s]); }); });
+    if (a.eating === "convenience" || a.eating === "unaware") cand(["Cook or prep one real meal", 10, "VIT"]);
+    else if (a.eating === "inconsistent") cand(["Protein and veg with every meal", 10, "VIT"]);
+    if (a.state === "low" || a.state === "lowest") cand(["Get 10 minutes of daylight", 10, "SPI"]);
+    if (help.indexOf("winddown") >= 0) cand(["In bed by " + bedTxt, 10, "VIT"]);
+    if (help.indexOf("earlier") >= 0 && help.indexOf("enough") >= 0) cand(["In bed by " + bedTxt, 10, "VIT"]);
+    cand(["Drink 2 litres of water", 10, "VIT"]); cand(["Read 20 pages", 10, "INT"]);
+    var quests = [], seen = {};
+    cands.forEach(function (c) { if (!seen[c.name] && quests.length < load) { seen[c.name] = 1; quests.push(c); } });
 
-    if (a.sleepHelp === "earlier") add("Up by " + hhmm(wakeM) + ", no snooze", 10, "VIT");
-    else if (a.sleepHelp === "winddown") add("Screens off by " + hhmm(bedM - 30), 10, "VIT");
-    else add("In bed by " + hhmm(bedM), 10, "VIT");
-
-    var relQ = {
-      friends: "Start one real conversation with someone new", romantic: "Do one thoughtful thing for someone you care about",
-      family: "Call or message someone in your family", confidence: "Say one thing you'd normally hold back",
-      boundaries: "Say no to one thing that drains you"
-    };
-    (a.areas || []).forEach(function (ar) {
-      if (ar === "health") add("Drink 2 litres of water", 10, "VIT");
-      if (ar === "mental") add("10 minutes outside or breathing, no phone", 10, "SPI");
-      if (ar === "career") add("Deep work on your career, " + deep + " min", 15, "INT");
-      if (ar === "discipline") add("Plan tomorrow before bed", 10, "WIL");
-      if (ar === "relationships") add(relQ[a.relArea] || "Reach out to one person", 10, "CHA");
-      if (ar === "learning") add("Read or study for 20 min", 10, "INT");
-      if (ar === "spirit") add("10 min of prayer, meditation or reflection", 10, "SPI");
-      if (ar === "rebuild") add("One small win: tidy or fix one thing", 10, "WIL");
-    });
-    if (a.eating === "convenience" || a.eating === "unaware") add("Cook or prep one real meal", 10, "VIT");
-    else if (a.eating === "inconsistent") add("Protein and veg with every meal", 10, "VIT");
-    if (a.state === "low" || a.state === "lowest") add("Get 10 minutes of daylight", 10, "SPI");
-    if (a.sleepHelp === "earlier" || a.sleepHelp === "winddown") add("In bed by " + hhmm(bedM), 10, "VIT");
-    add("Drink 2 litres of water", 10, "VIT");
-    add("Read or study for 20 min", 10, "INT");
-    quests = quests.slice(0, load);
-
-    var viceName = optLabel("vice", a.vice).toLowerCase();
-    var missions = [];
-    var trigger = a.trigger ? optLabel("trigger", a.trigger).toLowerCase() : "your main trigger";
+    function viceMission(v) {
+      var trig = arr(a["trigger_" + v]).map(function (t) { return optLabel("trigger_" + v, t).toLowerCase(); });
+      var name = viceLabel(v).toLowerCase(), tries = a["tries_" + v];
+      var m = { title: (CUT_BACK[v] ? "Get control of " : "Quit ") + name + " for 30 days", steps: [
+        "Write down what you'll do instead when " + (trig[0] ? trig.slice(0, 2).join(" or ") : "the urge") + " hits",
+        "Remove easy access: delete, block, or throw it out", "7 clean days", "14 clean days", "30 clean days"] };
+      if (tries === "several" || tries === "lost") m.steps.splice(1, 0, "Tell one person you trust what you're doing");
+      return m;
+    }
+    var hsub = arr(a.area_health), csub = arr(a.area_career), rsub = arr(a.area_relationships), lsub = arr(a.area_learning);
     var M = {
-      body: { title: "Build a 12-week training base", steps: ["Finish week 1 with 3 sessions", "Hit 10 total sessions", "Train 3 times a week for 4 weeks straight", "Beat your week-1 numbers", "Complete 12 weeks"] },
-      mind: { title: "Get to a calmer, clearer head", steps: ["Log your mood 7 days in a row", "Write down what stresses you most", "Do the mind quest 14 days", "Handle one thing you've been avoiding", "Compare your mood now with week 1"] },
-      habit: a.vice && a.vice !== "none"
-        ? { title: "Break " + viceName + " for 30 days", steps: ["Write down when " + trigger + " hits and what you'll do instead", "Remove easy access: delete, block, or throw it out", "7 clean days", "14 clean days", "30 clean days"] }
-        : { title: "Beat procrastination for 30 days", steps: ["List the 3 tasks you keep putting off", "Do the hardest one first, 7 days running", "Clear the list", "30 days of hardest-task-first"] },
-      career: { title: "Move your work or money forward", steps: ["Write the one result you want in 90 days", "Block deep-work time in your week", "Finish one piece of work people can see", "Ask someone for feedback or an introduction", "Review at day 90"] },
-      people: { title: "Build stronger relationships", steps: [relQ[a.relArea] ? relQ[a.relArea] + ", 5 times" : "Reach out to 5 people", "Make one plan and follow through", "Have one honest conversation", "Keep it going for 30 days"] },
+      body: hsub.indexOf("fat") >= 0
+        ? { title: "Lose fat steadily for 12 weeks", steps: ["Set your calories with the Training Codex calculator", "Weigh in every morning and track the weekly average", "Lose 0.5–1% of body weight a week for 4 weeks", "Hit 8,000 steps 5 days a week", "Complete 12 weeks"] }
+        : { title: "Build a 12-week training base", steps: ["Finish week 1 with 3 sessions", "Hit 10 total sessions", "Train 3 times a week for 4 weeks straight", "Beat your week-1 numbers", "Complete 12 weeks"] },
+      mind: { title: "Get to a calmer, clearer head", steps: ["Log your mood 7 days in a row", "Write down what stresses you most", "Do your mind quest 14 days", "Handle one thing you've been avoiding", "Compare your mood now with week 1"] },
+      career: csub[0] === "job"
+        ? { title: "Land a better job", steps: ["Update your CV and profile", "Apply to 10 roles", "Reach out to 5 people in the field", "Get 3 interviews", "Accept an offer"] }
+        : csub[0] === "business"
+        ? { title: "Grow your business", steps: ["Write the one result you want in 90 days", "Talk to 5 potential customers", "Ship one thing people can buy or use", "Get your first (or next) 10 customers", "Review at day 90"] }
+        : csub[0] === "save"
+        ? { title: "Take control of your money", steps: ["Track every expense for 2 weeks", "Make a simple monthly budget", "Cut one recurring cost", "Save your first $500", "Automate a monthly saving"] }
+        : { title: "Move your work or money forward", steps: ["Write the one result you want in 90 days", "Block deep-work time in your week", "Finish one piece of work people can see", "Ask someone for feedback or an introduction", "Review at day 90"] },
+      people: { title: "Build stronger relationships", steps: [(SUBQ.relationships[rsub[0]] || ["Reach out to one person"])[0] + ", 5 times", "Make one plan and follow through", "Have one honest conversation", "Keep it going for 30 days"] },
+      skill: { title: "Learn " + (lsub[0] ? optLabel("area_learning", lsub[0]).toLowerCase().replace(/^an? /, "a ").replace(/^read more books$/, "to read daily") : "a new skill"), steps: ["Pick one resource or course", "Practice 5 days in a row", "Hit 20 total sessions", "Show or test what you've learned", "Choose your next level"] },
       proud: { title: "Do something you'll be proud of", steps: ["Pick one thing that would make you proud in 90 days", "Break it into weekly steps", "Clear 80% of your quests for 30 days", "Finish it", "Write about it in your log"] }
     };
-    if (a.tries === "several" || a.tries === "lost") M.habit.steps.splice(1, 0, "Tell one person you trust what you're doing");
-    missions.push(M[a.win || "proud"]);
-    if (a.sleep === "struggle" || a.sleep === "chaos") missions.push({ title: "Fix your sleep", steps: ["Same wake time 7 days straight", "Phone out of the bed for 7 nights", "14 nights in bed by " + hhmm(bedM), "30 days on schedule"] });
-    else if (a.vice && a.vice !== "none" && a.win !== "habit") missions.push(M.habit);
-    else if (a.win !== "body" && (a.areas || []).indexOf("health") >= 0) missions.push(M.body);
+    var missions = [], usedVice = 0;
+    wins.forEach(function (w) {
+      if (w === "habit") { vices.forEach(function (v) { missions.push(viceMission(v)); usedVice++; }); if (!vices.length) missions.push({ title: "Beat procrastination for 30 days", steps: ["List the 3 tasks you keep putting off", "Do the hardest one first, 7 days running", "Clear the list", "30 days of hardest-task-first"] }); }
+      else if (M[w]) missions.push(M[w]);
+    });
+    if (!usedVice && vices[0]) missions.push(viceMission(vices[0]));
+    if (a.sleep === "struggle" || a.sleep === "chaos") missions.push({ title: "Fix your sleep", steps: ["Same wake time 7 days straight", "Phone out of the bed for 7 nights", "14 nights in bed by " + bedTxt, "30 days on schedule"] });
+    if (!missions.length) missions.push(M.proud);
+    missions = missions.slice(0, 6);
 
     var cls = { struggle: "Initiate", structure: "Builder", disciplined: "Operator", elite: "Vanguard" }[a.level || "structure"];
     var paceLine = { gentle: "Starting gentle", steady: "Steady pace", push: "Pushing hard", allin: "All in" }[pace];
-    var summary = paceLine + " with " + quests.length + " daily quests." +
-      (a.routine === "shift" || a.routine === "chaos" ? " Quests aren't tied to set times, so they fit days that keep changing." : " Clear them all to earn bonus XP and build your streak.");
-    return { className: cls, path: a.path === "identity" ? "Path of Discipline" : "Path of Results", drives: a.drive || [], summary: summary,
-      quests: quests, missions: missions, sleep: { bed: hhmm(bedM), wake: hhmm(wakeM) } };
+    var summary = paceLine + " with " + quests.length + " daily quests and " + missions.length + " mission" + (missions.length === 1 ? "" : "s") + "." +
+      (a.routine === "shift" || a.routine === "chaos" ? " Quests aren't tied to set times, so they fit days that keep changing." : " Clear every quest to earn bonus XP and build your streak.");
+    return { className: cls, path: a.path === "identity" ? "Path of Discipline" : "Path of Results", drives: arr(a.drive), summary: summary,
+      quests: quests, missions: missions, sleep: { bed: bedTxt, wake: hhmm(wakeM) } };
   }
 
   function stageSummary(si, a, plan) {
     var k = STAGES[si].key;
     if (k === "focus") {
-      var n = (a.areas || []).length;
-      return ['<span class="hl">' + n + " focus area" + (n === 1 ? "" : "s") + "</span> logged. The next scans check each one."];
+      var n = arr(a.areas).length;
+      return ['<span class="hl">' + n + " focus area" + (n === 1 ? "" : "s") + "</span> logged. The next scans dig into each one."];
     }
     if (k === "body") return ["Starting point: " + esc(optLabel("fitness", a.fitness).toLowerCase()) + '. Your training quest starts at <span class="hl">' + esc(plan.quests.filter(function (q) { return q.stat === "STR"; }).map(function (q) { return q.name.split(", ").pop(); })[0] || "20 min") + "</span>."];
-    if (k === "goals") return a.vice && a.vice !== "none"
-      ? ['Target found: <span class="hl">' + esc(optLabel("vice", a.vice).toLowerCase()) + "</span>." + (a.trigger ? " Main trigger: " + esc(optLabel("trigger", a.trigger).toLowerCase()) + "." : "")]
-      : ['Your 90-day win: <span class="hl">' + esc(optLabel("win", a.win).toLowerCase()) + "</span>."];
+    if (k === "goals") {
+      var v = vicesOf(a), w = arr(a.win);
+      return [(v.length ? '<span class="hl">' + v.length + " habit" + (v.length === 1 ? "" : "s") + "</span> targeted: " + esc(v.map(function (x) { return viceLabel(x).toLowerCase(); }).join(", ")) + ". " : "") +
+        '<span class="hl">' + w.length + " win" + (w.length === 1 ? "" : "s") + "</span> set for the next 90 days."];
+    }
     if (k === "rest") return [(a.sleep === "great" ? "Your sleep is solid." : a.sleep === "okay" ? "Your sleep has room to improve." : "Your sleep needs work.") + ' Up at <span class="hl">' + esc(plan.sleep.wake) + '</span>, in bed by <span class="hl">' + esc(plan.sleep.bed) + "</span>."];
-    if (k === "class") return ['Class assigned: <span class="hl">' + esc(plan.className) + "</span>. " + esc(plan.path) + "."];
+    if (k === "class") return ['Class assigned: <span class="hl">' + esc(plan.className) + "</span>. " + esc(plan.path) + ". Driven by " + arr(a.drive).length + " reason" + (arr(a.drive).length === 1 ? "" : "s") + "."];
     return [esc(plan.summary)];
   }
 
@@ -797,16 +853,16 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     var html = hud({ active: scan.stage, doneCount: scan.stage, pips: [qs.length, scan.qi], decrypting: true, back: scan.stage > 0 || scan.qi > 0 });
     html += '<h2 class="q">' + esc(q.q) + "</h2>";
     if (q.sub) html += '<p class="sub">' + esc(q.sub) + "</p>";
-    var arr = Array.isArray(sel) ? sel : [];
-    var maxed = q.multi && arr.length >= q.multi && q.id !== "access";
+    var picked = Array.isArray(sel) ? sel : [];
+    var maxed = typeof q.multi === "number" && picked.length >= q.multi;
     html += '<div class="opts' + (maxed ? " maxed" : "") + '" role="group" aria-label="' + esc(q.q) + '">' + q.opts.map(function (o) {
-      var on = q.multi ? arr.indexOf(o[0]) >= 0 : sel === o[0];
-      var order = q.multi && on && q.multi > 1 && q.id !== "access" ? '<span class="mono" style="font-size:.7rem;opacity:.85">#' + (arr.indexOf(o[0]) + 1) + "</span>" : "";
+      var on = q.multi ? picked.indexOf(o[0]) >= 0 : sel === o[0];
+      var order = q.ranked && on ? '<span class="mono" style="font-size:.7rem;opacity:.85">#' + (picked.indexOf(o[0]) + 1) + "</span>" : "";
       return '<button class="opt" data-act="answer" data-v="' + esc(o[0]) + '" aria-pressed="' + on + '">' +
         (o[2] ? '<span class="ico">' + ic(o[2]) + "</span>" : "") + '<span class="t">' + esc(o[1]) + "</span>" + order +
         (q.multi ? '<span class="box">' + (on ? ic("check") : "") + "</span>" : "") + "</button>";
     }).join("") + "</div>";
-    if (q.multi) html += '<button class="cta" data-act="scan-next"' + (arr.length ? "" : " disabled") + ">Continue</button>";
+    if (q.multi) html += '<button class="cta" data-act="scan-next"' + (picked.length ? "" : " disabled") + ">Continue</button>";
     return html;
   }
 
@@ -1155,13 +1211,15 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
       if (answering) return;
       var q = visibleQs(scan.stage, scan.answers)[scan.qi], v = el.dataset.v;
       if (q.multi) {
-        var arr = (scan.answers[q.id] || []).slice(), i = arr.indexOf(v);
-        if (q.id === "access") {
-          if (v === "none") arr = i >= 0 ? [] : ["none"];
-          else { arr = arr.filter(function (x) { return x !== "none"; }); i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v); }
-        } else if (i >= 0) arr.splice(i, 1);
-        else if (arr.length < q.multi) arr.push(v);
-        scan.answers[q.id] = arr; saveDraft(); render();
+        var picked = arr(scan.answers[q.id]).slice(), i = picked.indexOf(v);
+        if (q.exclusive && v === q.exclusive) picked = i >= 0 ? [] : [v];
+        else {
+          if (q.exclusive) picked = picked.filter(function (x) { return x !== q.exclusive; });
+          i = picked.indexOf(v);
+          if (i >= 0) picked.splice(i, 1);
+          else if (typeof q.multi !== "number" || picked.length < q.multi) picked.push(v);
+        }
+        scan.answers[q.id] = picked; saveDraft(); render();
       } else {
         scan.answers[q.id] = v; saveDraft();
         document.querySelectorAll(".opt").forEach(function (b) { b.setAttribute("aria-pressed", String(b === el)); });
