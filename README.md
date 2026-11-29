@@ -8,6 +8,7 @@ A private self-improvement app for one person, styled as a dark "system" HUD.
 
 - **Quests** (today): check off daily habits (with streaks), rate mood and energy, write a short journal entry. Use the arrows to fill in past days.
 - **Missions**: long-term goals broken into steps, with progress bars.
+- **Train**: personal calories and macros (from height, weight, age, activity and goal), daily weigh-ins with weekly-average feedback, a workout program with the next session's exercises, and the muscle-by-muscle exercise library from the Training Codex.
 - **Log**: every past entry, newest first.
 - **Status**: rank, attributes (STR/VIT/INT/WIL/CHA/SPI), 12-week habit heatmap, 30-day rate per habit, mood and energy trend.
 

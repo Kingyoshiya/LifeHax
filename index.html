@@ -252,6 +252,41 @@ textarea { min-height: 110px; resize: vertical; }
 .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .switch { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 
+/* Train tab */
+.seg3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 4px; padding: 3px; border: 1px solid var(--line); border-radius: 8px; background: rgba(0,0,0,0.35); }
+.seg3 button { border: 0; border-radius: 6px; background: transparent; color: var(--muted); padding: 8px 4px; font-weight: 600; font-size: 0.85rem; }
+.seg3 button[aria-selected="true"] { background: var(--ember); color: #fff; box-shadow: 0 0 12px rgba(255,106,19,0.45); }
+.bodyform { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+.bodyform label { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.bodyform .full { grid-column: 1 / -1; }
+.bodyform input, .panel select, .panel input[type="number"] { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 6px; background: rgba(0,0,0,0.35); padding: 10px 12px; color: var(--fg); font: inherit; }
+.bodyform .row input { flex: 1; }
+.kcal { display: flex; flex-direction: column; gap: 4px; }
+.kv3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
+.kv3 div { border: 1px solid var(--line); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.wlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 0.92rem; }
+.wlist li { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px dashed var(--line); padding-bottom: 6px; }
+.wlist li span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.wlist li span:last-child { color: var(--ember-hi); white-space: nowrap; font-size: 0.8rem; }
+.rule { display: flex; flex-direction: column; gap: 2px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.rule:last-child { border-bottom: 0; padding-bottom: 0; }
+details.muscle { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+details.muscle[open] { border-color: var(--line-strong); }
+details.muscle summary { list-style: none; cursor: pointer; padding: 12px; display: flex; align-items: center; gap: 10px; }
+details.muscle summary::-webkit-details-marker { display: none; }
+details.muscle summary::after { content: "+"; font-family: var(--mono); color: var(--ember-hi); margin-left: auto; }
+details.muscle[open] summary::after { content: "−"; }
+.mt { display: flex; flex-direction: column; min-width: 0; }
+.mt small { color: var(--muted); font-size: 0.75rem; }
+.mbody { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 10px; }
+.picks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 0.9rem; }
+.picks li { display: grid; grid-template-columns: 22px minmax(0,1fr); gap: 8px; }
+.picks .rk { font-family: var(--mono); font-size: 0.72rem; font-weight: 700; text-align: center; border: 1px solid var(--ember); color: var(--ember-hi); border-radius: 4px; height: 20px; line-height: 18px; }
+.picks .rk.top { background: var(--ember); color: #fff; }
+.picks .why { display: block; color: var(--muted); font-size: 0.82rem; }
+.ev { border-left: 2px solid var(--gold); padding: 6px 10px; background: rgba(233,179,90,0.06); border-radius: 0 6px 6px 0; font-size: 0.85rem; }
+.ev .label { color: var(--gold); display: block; }
+
 nav.tabs {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
   background: rgba(14, 8, 5, 0.96); border-top: 1px solid var(--line-strong);
@@ -259,7 +294,7 @@ nav.tabs {
   padding-bottom: env(safe-area-inset-bottom, 0px);
   padding-left: max(8px, env(safe-area-inset-left, 0px)); padding-right: max(8px, env(safe-area-inset-right, 0px));
 }
-nav.tabs .inner { max-width: 480px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); }
+nav.tabs .inner { max-width: 480px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); }
 nav.tabs button { background: none; border: 0; padding: 10px 0 12px; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--dim); font-family: var(--mono); font-size: 0.62rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
 nav.tabs button svg { width: 22px; height: 22px; }
 nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 10px rgba(255,106,19,0.6); }
@@ -579,7 +614,7 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
   function uid() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function fmtShort(k) { return parseKey(k).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }); }
-  function day(k) { return data.days[k] || { done: [], mood: null, energy: null, note: "" }; }
+  function day(k) { return data.days[k] || { done: [], mood: null, energy: null, note: "", weight: null, workout: null }; }
   function $(id) { return document.getElementById(id); }
 
   var draftKey = "ledger-scan-draft";
@@ -594,6 +629,8 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     d.done.forEach(function (id) { xp += questXp(id); });
     if (d.mood) xp += 5;
     if ((d.note || "").trim().length >= 20) xp += 10;
+    if (d.workout) xp += 15;
+    if (d.weight) xp += 5;
     if (data.habits.length && data.habits.every(function (h) { return d.done.indexOf(h.id) >= 0; })) xp += 20;
     return xp;
   }
@@ -648,7 +685,7 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
       if (d.id === "profile") next.profile = b;
       else if (d.id === "habits") next.habits = (Array.isArray(b.list) ? b.list : []).map(function (h) { return { id: String(h.id), name: String(h.name || ""), xp: +h.xp || 10, stat: STATS[h.stat] ? h.stat : "WIL" }; });
       else if (d.id === "goals") next.goals = Array.isArray(b.list) ? b.list : [];
-      else if (d.id.indexOf("d-") === 0) next.days[d.id.slice(2)] = { done: Array.isArray(b.done) ? b.done : [], mood: b.mood || null, energy: b.energy || null, note: b.note || "" };
+      else if (d.id.indexOf("d-") === 0) next.days[d.id.slice(2)] = { done: Array.isArray(b.done) ? b.done : [], mood: b.mood || null, energy: b.energy || null, note: b.note || "", weight: +b.weight || null, workout: typeof b.workout === "string" ? b.workout : null };
     });
     data = next;
   }
@@ -946,7 +983,9 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     } else {
       h += '<div class="opts">' + data.habits.map(function (q) {
         var on = d.done.indexOf(q.id) >= 0, s = questStreak(q.id);
-        return '<button class="quest" data-act="toggle-quest" data-id="' + esc(q.id) + '" aria-pressed="' + on + '"><span class="chk">' + (on ? ic("check") : "") + '</span><span class="t">' + esc(q.name) + '</span><span class="meta"><span class="xp">+' + q.xp + ' XP</span><span class="streak' + (s ? "" : " zero") + '">' + s + "d streak</span></span></button>";
+        var qn = q.name;
+        if (/protein target/i.test(qn) && data.profile && data.profile.body) { var pb = data.profile.body; qn += " (" + n0(tcCalc({ sex: pb.sex, age: +pb.age, ft: +pb.ft, inch: +pb.inch, lb: +pb.lb, act: +pb.act, goal: pb.goal, exp: pb.exp }).p) + " g)"; }
+        return '<button class="quest" data-act="toggle-quest" data-id="' + esc(q.id) + '" aria-pressed="' + on + '"><span class="chk">' + (on ? ic("check") : "") + '</span><span class="t">' + esc(qn) + '</span><span class="meta"><span class="xp">+' + q.xp + ' XP</span><span class="streak' + (s ? "" : " zero") + '">' + s + "d streak</span></span></button>";
       }).join("") + "</div>";
       if (doneN === data.habits.length) h += '<div class="cleared">[SYSTEM] ALL QUESTS CLEARED · +20 BONUS XP</div>';
       h += '<button class="link" data-act="toggle-edit" style="align-self:flex-start">Edit quests</button>';
@@ -981,12 +1020,12 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
   }
 
   function viewLog() {
-    var keys = Object.keys(data.days).filter(function (k) { var d = data.days[k]; return d.note || d.mood || d.energy; }).sort().reverse();
+    var keys = Object.keys(data.days).filter(function (k) { var d = data.days[k]; return d.note || d.mood || d.energy || d.workout || d.weight; }).sort().reverse();
     if (!keys.length) return '<div class="panel"><div class="empty">Your log entries will show up here. Write a few lines on the Quests tab to start.</div></div>';
     return '<div class="panel">' + keys.map(function (k) {
       var d = data.days[k];
       return '<article class="entry"><div class="panel-head"><h3 style="font-size:.98rem">' + esc(fmtShort(k)) + '</h3><span class="chips">' +
-        (d.mood ? '<span class="chip on">Mood ' + d.mood + "</span>" : "") + (d.energy ? '<span class="chip on">Energy ' + d.energy + "</span>" : "") +
+        (d.mood ? '<span class="chip on">Mood ' + d.mood + "</span>" : "") + (d.energy ? '<span class="chip on">Energy ' + d.energy + "</span>" : "") + (d.workout ? '<span class="chip on">' + esc(d.workout) + "</span>" : "") + (d.weight ? '<span class="chip">' + d.weight + " lb</span>" : "") +
         '<span class="chip">+' + dayXp(k) + " XP</span></span></div>" +
         (d.note ? "<p>" + esc(d.note) + "</p>" : '<p class="note">No entry.</p>') +
         '<button class="link" data-act="open-day" data-k="' + k + '" style="align-self:flex-start">Open this day</button></article>';
@@ -1047,8 +1086,280 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     return h;
   }
 
+
+  /* ================= training (from the Training Codex) ================= */
+  var TC_MUSCLES = [
+    { tag: "CHEST", name: "Chest", sub: "Pectoralis major (upper and lower) · pectoralis minor",
+      job: "Pushes the arm forward and pulls it across the body. The upper (clavicular) part works hardest when pressing upward on an incline.",
+      picks: [["Dumbbell or barbell bench press", "Heaviest chest loading. Dumbbells allow a deeper stretch at the bottom."],
+        ["Incline press at 30–45°", "Shifts more work to the upper chest. Above about 45° the front delts take over."],
+        ["Machine chest press", "Stable, easy to push close to failure safely. Great second exercise."],
+        ["Cable or dumbbell fly", "Loads the chest at a deep stretch with little triceps help."],
+        ["Dips (lean forward)", "Big stretch on the lower chest. Skip if your shoulders complain."]],
+      home: "Push-ups with hands on handles or books for extra depth. Feet-elevated push-ups for upper chest. Add a backpack for load.",
+      ev: "EMG studies show the upper chest is more active at a 30–45° incline, though flat pressing already trains both regions well. Do one flat and one incline exercise each week.",
+      cue: "Shoulder blades squeezed back and down, lower under control to a deep stretch, then press." },
+    { tag: "BACK", name: "Lats", sub: "Latissimus dorsi · teres major",
+      job: "Pulls the arm down and back toward the hip. The biggest muscle in the upper body and the source of a wide, V-shaped back.",
+      picks: [["Lat pulldown", "Easy to load and progress, any grip width works about equally."],
+        ["Pull-ups or chin-ups", "Bodyweight version of the pulldown. Use bands or the assisted machine until you can do 6+."],
+        ["Chest-supported or single-arm row", "Rows with elbows close to the body pull through the lats; support removes lower-back fatigue."],
+        ["Single-arm cable row or pulldown", "Lets the arm reach further forward or up for a bigger stretch."],
+        ["Straight-arm pulldown", "Isolates the lats without the biceps. Good finisher."]],
+      home: "Doorframe pull-up bar, inverted rows under a sturdy table, one-arm dumbbell rows, band pulldowns.",
+      ev: "Pulldowns and rows both produce high lat activity relative to the biceps. No long-term study shows a clear winner for lat growth, so use both a vertical pull and a horizontal row.",
+      cue: "Start each rep from a full hang or full reach, pull your elbows toward your back pockets." },
+    { tag: "BACK", name: "Upper back and traps", sub: "Trapezius · rhomboids · rear delts",
+      job: "Pulls the shoulder blades back and together (mid traps, rhomboids) and shrugs them up (upper traps). Key for posture and shoulder health.",
+      picks: [["Wide-grip row (elbows out)", "Seated cable or chest-supported. Rows hit the mid traps and rhomboids more than pulldowns do."],
+        ["Face pull", "Rear delts, mid traps and rotator cuff in one movement."],
+        ["Dumbbell or barbell shrug", "Upper traps. Pause one second at the top."],
+        ["Rack pull or deadlift", "Heavy loading for the whole back, also builds grip."]],
+      home: "Band face pulls, prone Y-T-W raises on the floor, heavy dumbbell shrugs, backpack rows.",
+      ev: "Seated rows activate the middle traps and rhomboids more than pulldowns. A row variation in every program covers this muscle group.",
+      cue: "Lead with the elbows, squeeze the shoulder blades together, don't jerk the torso." },
+    { tag: "SHOULDERS", name: "Shoulders", sub: "Front, side and rear deltoids",
+      job: "Front delts raise the arm forward, side delts raise it out to the side, rear delts pull it back. Side delts give shoulder width.",
+      picks: [["Lateral raise (dumbbell or cable)", "The main side-delt builder. Higher reps (12–25) work well."],
+        ["Overhead press (seated dumbbell or barbell)", "Front delts and triceps. Most people get plenty of front-delt work from bench pressing too."],
+        ["Reverse fly or rear-delt machine", "Rear delts, which most programs under-train."],
+        ["Face pull", "Rear delts plus shoulder health."],
+        ["Upright row to chest height", "Side delts and traps. Use a wide grip and stop at the chest."]],
+      home: "Dumbbell or band lateral raises, pike push-ups, bent-over reverse flies with water bottles.",
+      ev: "A 2025 study had each lifter train one arm with dumbbells and the other with cables. Both grew the side delts equally, so pick whichever you can progress.",
+      cue: "On lateral raises, lead with the elbows, raise to shoulder height, lower slowly." },
+    { tag: "ARMS", name: "Biceps", sub: "Biceps brachii · brachialis · brachioradialis",
+      job: "Bends the elbow and turns the palm up. The brachialis (under the biceps) and brachioradialis (forearm) also bend the elbow.",
+      picks: [["Incline dumbbell curl", "Arm behind the body stretches the biceps. Grew the upper biceps more in a 2025 trial."],
+        ["Preacher curl", "Hardest at the bottom of the rep. Grew the lower biceps more in the same trial."],
+        ["Cable curl facing away", "Constant tension with the arm behind you."],
+        ["Hammer curl", "Neutral grip trains the brachialis and forearm. Adds arm thickness."],
+        ["Chin-ups", "Biceps plus lats. A heavy compound option."]],
+      home: "Dumbbell, band or backpack curls. Towel curls with a partner resisting.",
+      ev: "Incline and preacher curls grew different parts of the biceps (single study, untrained women). Doing both covers the whole muscle.",
+      cue: "Elbows stay still, full stretch at the bottom, don't swing." },
+    { tag: "ARMS", name: "Triceps", sub: "Long, lateral and medial heads",
+      job: "Straightens the elbow. The long head also crosses the shoulder, so it's stretched most when the arm is overhead. Triceps make up about two-thirds of upper-arm size.",
+      picks: [["Overhead cable or dumbbell extension", "Stretches the long head. Grew the triceps more than pushdowns in a 12-week study."],
+        ["Skull crusher (EZ bar or dumbbells)", "Lower the bar behind the head for more stretch."],
+        ["Cable pushdown", "Easy to load heavy and go close to failure."],
+        ["Close-grip bench press or dips", "Heavy compound triceps work alongside chest."]],
+      home: "Close-grip and diamond push-ups, bench dips, overhead dumbbell or band extensions.",
+      ev: "Maeo et al.: overhead extensions grew the whole triceps about 40% more than the neutral-arm version (single study, untrained adults). Keep one overhead exercise in every week.",
+      cue: "Keep elbows pointed forward, lower until you feel a deep stretch, lock out fully." },
+    { tag: "LEGS", name: "Quads", sub: "Vastus lateralis, medialis, intermedius · rectus femoris",
+      job: "Straightens the knee. The rectus femoris also lifts the thigh, so it's partly skipped by squats and needs leg extensions.",
+      picks: [["Squat (back, front, hack or pendulum)", "The king of leg builders. Go as deep as you can with good form."],
+        ["Leg press", "Heavy quad loading with less balance and back demand."],
+        ["Bulgarian split squat", "One leg at a time, huge stretch, little equipment."],
+        ["Leg extension", "The only exercise that fully trains the rectus femoris."],
+        ["Walking lunge or step-up", "Quads and glutes together; good for balance."]],
+      home: "Bulgarian split squats, goblet squats, step-ups, sissy squats, wall sits for burnout.",
+      ev: "Leg extensions done in the bottom (stretched) part of the range grew the quads more than full-range reps in one study. Focus on the deep part of each rep.",
+      cue: "Knees travel forward over the toes, chest up, control the descent." },
+    { tag: "LEGS", name: "Hamstrings", sub: "Biceps femoris · semitendinosus · semimembranosus",
+      job: "Bends the knee and extends the hip. Most of the hamstring crosses both joints, so it needs both a curl and a hip hinge.",
+      picks: [["Seated leg curl", "Hips bent stretch the hamstrings. 14% growth vs 9% for lying curls in a 12-week study."],
+        ["Romanian deadlift", "Hip hinge with a big stretch. Builds hamstrings and glutes."],
+        ["Lying leg curl", "Still good; use if there's no seated machine."],
+        ["Nordic curl", "Bodyweight, very hard, protective against hamstring strains."],
+        ["Good morning or back extension", "Hip-hinge alternatives."]],
+      home: "Single-leg Romanian deadlifts, sliding leg curls on a towel, Nordic curls with feet under a couch.",
+      ev: "Maeo et al. (2021): seated curls beat lying curls for growth in the two-joint hamstrings. Train one curl and one hinge each week.",
+      cue: "On RDLs, push the hips back with a flat back until you feel a strong stretch, usually around mid-shin." },
+    { tag: "LEGS", name: "Glutes", sub: "Gluteus maximus, medius and minimus",
+      job: "Extends the hip (stand up, sprint, jump) and moves the leg out to the side. The biggest muscle in the body.",
+      picks: [["Hip thrust", "Hardest at the top, easy to load heavy, low skill."],
+        ["Deep squat", "Grew the glutes about as much as hip thrusts, and builds quads too."],
+        ["Bulgarian split squat or lunge", "Lean slightly forward for more glute."],
+        ["Romanian deadlift", "Glutes and hamstrings at long length."],
+        ["Hip abduction machine or cable", "Glute medius for the upper, outer glute."]],
+      home: "Single-leg hip thrusts off the couch, glute bridges with a backpack, Bulgarian split squats, band side walks.",
+      ev: "Plotkin et al. (2023): 9 weeks of hip thrusts or squats produced similar glute growth, while squats also built more quad and adductor muscle.",
+      cue: "Drive through the heels, squeeze the glutes at the top without arching the lower back." },
+    { tag: "LEGS", name: "Calves", sub: "Gastrocnemius · soleus",
+      job: "Points the foot. The gastrocnemius is trained with straight knees, the soleus with bent knees.",
+      picks: [["Standing or leg-press calf raise", "Straight knee for the gastrocnemius. Pause 2 seconds in the deep stretch."],
+        ["Seated calf raise", "Bent knee for the soleus."],
+        ["Lengthened partials", "Reps in the bottom half only, once full reps get hard."]],
+      home: "Single-leg calf raises off a stair, holding a dumbbell or backpack.",
+      ev: "Kassiano et al. (2022): calf raises done only in the stretched half of the range grew the gastrocnemius about twice as much as full-range reps.",
+      cue: "Drop all the way down, pause, then rise. No bouncing." },
+    { tag: "CORE", name: "Abs and core", sub: "Rectus abdominis · obliques · transverse abdominis",
+      job: "Bends and twists the spine and resists unwanted movement. Visible abs depend mostly on body fat, not ab training.",
+      picks: [["Cable crunch", "Easy to load and progress like any muscle."],
+        ["Hanging knee or leg raise", "Lower abs and hip flexors, plus grip."],
+        ["Ab wheel rollout", "Hard anti-extension work for the whole front of the core."],
+        ["Pallof press or side plank", "Obliques and anti-rotation strength."]],
+      home: "Crunches with a weight, lying leg raises, ab wheel, side planks, dead bugs.",
+      ev: "Squats and deadlifts work the core, but direct ab work still builds the six-pack muscle. Most men need roughly 10–12% body fat and most women 18–20% to see abs.",
+      cue: "Round the spine on crunches, exhale hard as you squeeze." },
+    { tag: "ARMS", name: "Forearms and grip", sub: "Wrist flexors and extensors · brachioradialis",
+      job: "Grips, bends and straightens the wrist. Strong grip helps every pulling exercise.",
+      picks: [["Farmer's carry", "Heavy dumbbells, walk 30–40 m. Grip, traps and core."],
+        ["Wrist curl and reverse wrist curl", "Direct forearm size."],
+        ["Reverse curl or hammer curl", "Brachioradialis, the big forearm muscle near the elbow."],
+        ["Dead hang", "Hang from a bar for time. Also good for the shoulders."]],
+      home: "Towel hangs, holding heavy bags, rice-bucket grip work.",
+      ev: "Heavy pulling without straps already trains grip. Add direct work if your grip fails before your back does.",
+      cue: "Use full wrist range on curls; squeeze hard on carries." }
+  ];
+  var TC_PROGS = [
+    { id: "fb", name: "Full body · 3 days", desc: "Best for beginners and busy weeks. Alternate A and B on Monday, Wednesday and Friday, so each muscle gets trained 1.5 times a week, and about 9–12 sets each over two weeks.", days: [
+      ["Day A", [["Squat", "3 × 6–8"], ["Bench press", "3 × 6–8"], ["Lat pulldown", "3 × 8–12"], ["Romanian deadlift", "2 × 8–10"], ["Lateral raise", "3 × 12–20"], ["Incline dumbbell curl", "2 × 10–15"]]],
+      ["Day B", [["Leg press or Bulgarian split squat", "3 × 8–12"], ["Overhead press", "3 × 6–8"], ["Chest-supported row", "3 × 8–12"], ["Seated leg curl", "3 × 10–15"], ["Overhead triceps extension", "2 × 10–15"], ["Standing calf raise", "3 × 10–15"]]]] },
+    { id: "ul", name: "Upper / lower · 4 days", desc: "The best all-round split for most people after the first few months. Monday upper, Tuesday lower, Thursday upper, Friday lower. Every muscle twice a week, about 10–14 sets each.", days: [
+      ["Upper 1", [["Bench press", "3 × 6–8"], ["Lat pulldown", "3 × 8–12"], ["Incline dumbbell press", "3 × 8–12"], ["Seated cable row", "3 × 10–12"], ["Lateral raise", "3 × 12–20"], ["Overhead triceps extension", "3 × 10–15"]]],
+      ["Lower 1", [["Squat", "4 × 6–8"], ["Romanian deadlift", "3 × 8–10"], ["Leg extension", "3 × 10–15"], ["Seated leg curl", "3 × 10–15"], ["Standing calf raise", "4 × 10–15"], ["Cable crunch", "3 × 10–15"]]],
+      ["Upper 2", [["Overhead press", "3 × 6–8"], ["Pull-ups or chin-ups", "3 × 6–10"], ["Machine chest press", "3 × 8–12"], ["Chest-supported row", "3 × 8–12"], ["Incline dumbbell curl", "3 × 10–15"], ["Face pull", "3 × 12–20"]]],
+      ["Lower 2", [["Hip thrust", "3 × 8–12"], ["Leg press", "3 × 10–12"], ["Bulgarian split squat", "2 × 8–12"], ["Lying leg curl", "3 × 10–15"], ["Seated calf raise", "3 × 12–20"], ["Hanging leg raise", "3 × 10–15"]]]] },
+    { id: "ppl", name: "Push / pull / legs · 6 days", desc: "For experienced lifters who like training often. Run it twice through the week (6 days) for about 12–18 sets per muscle. Drop to 3 days if recovery suffers.", days: [
+      ["Push", [["Bench press", "4 × 6–8"], ["Overhead press", "3 × 6–10"], ["Incline dumbbell press", "3 × 8–12"], ["Cable fly", "2 × 12–15"], ["Lateral raise", "4 × 12–20"], ["Overhead triceps extension", "3 × 10–15"]]],
+      ["Pull", [["Pull-ups", "3 × 6–10"], ["Barbell or chest-supported row", "3 × 8–10"], ["Lat pulldown", "3 × 10–12"], ["Face pull", "3 × 15–20"], ["Incline dumbbell curl", "3 × 10–12"], ["Hammer curl", "2 × 10–15"]]],
+      ["Legs", [["Squat", "4 × 6–8"], ["Romanian deadlift", "3 × 8–10"], ["Leg press", "3 × 10–12"], ["Seated leg curl", "3 × 10–15"], ["Leg extension", "2 × 12–15"], ["Standing calf raise", "4 × 10–15"]]]] },
+    { id: "home", name: "Home · 3 days", desc: "Needs only a pair of adjustable dumbbells, a bench or sturdy chair, and ideally a doorframe pull-up bar. Push sets close to failure since loads are lighter.", days: [
+      ["Day A", [["Goblet squat", "3 × 10–15"], ["Push-ups on handles", "3 × to 1–2 short of failure"], ["One-arm dumbbell row", "3 × 8–12"], ["Single-leg RDL", "3 × 8–12"], ["Lateral raise", "3 × 15–20"], ["Dumbbell curl", "2 × 10–15"]]],
+      ["Day B", [["Bulgarian split squat", "3 × 8–12"], ["Seated dumbbell press", "3 × 8–12"], ["Pull-ups or inverted rows", "3 × 6–12"], ["Single-leg hip thrust", "3 × 10–15"], ["Overhead dumbbell extension", "3 × 10–15"], ["Single-leg calf raise", "3 × 12–20"]]]] }
+  ];
+  var TC_RULES = [
+    ["Volume", "10–20 hard sets per muscle per week", "Start near 10. Add sets only when progress stalls."],
+    ["Frequency", "Each muscle 2× a week", "Split the week's sets across two sessions."],
+    ["Effort", "End sets 0–3 reps from failure", "Leave 1–3 in the tank on squats and deadlifts; curls and raises can go to failure."],
+    ["Reps", "5–30 reps all build muscle", "6–10 on big lifts, 10–20 on isolation work. Heavy sets build the most strength."],
+    ["Range", "Own the stretch", "Full range, and never skip the bottom where the muscle is longest."],
+    ["Progression", "Double progression", "Add reps until every set hits the top of the range, then add 2.5–5% weight."],
+    ["Rest", "2–3 min on big lifts", "1–2 min on isolation exercises."],
+    ["Recovery", "Deload every 6–10 weeks", "Halve your sets for a week when joints ache or weights stall. Sleep 7–9 hours."]
+  ];
+  var ACT_OPTS = [["1.2", "Desk job, no training"], ["1.375", "Desk job, trains 2–3 days"], ["1.55", "Trains 3–5 days or on feet a lot"], ["1.725", "Trains 6–7 days or physical job"], ["1.9", "Athlete or heavy labor"]];
+
+  function tcCalc(o) {
+    var kg = o.lb * 0.45359237, cm = (o.ft * 12 + o.inch) * 2.54, m = cm / 100;
+    var bmr = 10 * kg + 6.25 * cm - 5 * o.age + (o.sex === "f" ? -161 : 5);
+    var tdee = bmr * o.act, bmi = kg / (m * m), kcal = tdee, rateLb = 0, floorHit = false;
+    if (o.goal === "cut") {
+      var deficit = Math.min(o.lb * (bmi >= 30 ? 0.01 : 0.0075) * 500, tdee * 0.25);
+      kcal = tdee - deficit;
+      var floor = o.sex === "f" ? 1200 : 1500;
+      if (kcal < floor) { kcal = floor; floorHit = true; }
+      rateLb = -(tdee - kcal) * 7 / 3500;
+    } else if (o.goal === "bulk") {
+      kcal = tdee * (1 + ({ "new": 0.10, mid: 0.075, adv: 0.05 }[o.exp] || 0.1));
+      rateLb = o.lb * ({ "new": 0.005, mid: 0.0035, adv: 0.0025 }[o.exp] || 0.005);
+    }
+    var refKg = bmi >= 30 ? 25 * m * m : kg;
+    var p = (o.goal === "cut" ? 2.0 : 1.8) * refKg, f = Math.max(0.6 * kg, kcal * 0.25 / 9), c = Math.max(0, (kcal - p * 4 - f * 9) / 4);
+    return { bmr: bmr, tdee: tdee, kcal: kcal, rateLb: rateLb, p: p, pLo: 1.6 * refKg, pHi: 2.2 * refKg, f: f, c: c, bmi: bmi, floorHit: floorHit };
+  }
+  function n0(x) { return Math.round(x).toLocaleString("en-US"); }
+
+  function bodyDefaults() {
+    var a = (data.profile && data.profile.answers) || {}, h = arr(a.area_health);
+    return { sex: "", age: 25, ft: 5, inch: 10, lb: 170,
+      act: { beginner: "1.375", inconsistent: "1.375", sometimes: "1.55", active: "1.725" }[a.fitness] || "1.55",
+      goal: h.indexOf("fat") >= 0 ? "cut" : (h.indexOf("muscle") >= 0 || h.indexOf("strength") >= 0) ? "bulk" : "maint",
+      exp: a.fitness === "active" ? "mid" : "new" };
+  }
+  function defaultProgram() {
+    var a = (data.profile && data.profile.answers) || {}, acc = arr(a.access);
+    if (!acc.length || acc.indexOf("gym") < 0) return "home";
+    if (a.fitness === "active") return a.pace === "push" || a.pace === "allin" ? "ppl" : "ul";
+    if (a.fitness === "sometimes") return "ul";
+    return "fb";
+  }
+  function progOf() { var id = (data.profile && data.profile.program) || defaultProgram(); return TC_PROGS.filter(function (p) { return p.id === id; })[0] || TC_PROGS[0]; }
+  function nextWorkout(prog) {
+    var names = prog.days.map(function (d) { return d[0]; }), t = todayKey();
+    var keys = Object.keys(data.days).filter(function (k) { return k < t && names.indexOf(data.days[k].workout) >= 0; }).sort();
+    var last = keys.length ? names.indexOf(data.days[keys[keys.length - 1]].workout) : -1;
+    return prog.days[(last + 1) % prog.days.length];
+  }
+  function weighAvg(fromBack, len) {
+    var t = todayKey(), sum = 0, n = 0;
+    for (var i = fromBack; i < fromBack + len; i++) { var w = day(shift(t, -i)).weight; if (w) { sum += w; n++; } }
+    return n ? { avg: sum / n, n: n } : null;
+  }
+
+  function viewTrain() {
+    var sec = ui.trainSec || "plan", h = "";
+    h += '<div class="seg3" role="tablist">' + [["plan", "My plan"], ["muscles", "Muscles"], ["rules", "Rules"]].map(function (s) {
+      return '<button role="tab" data-act="train-sec" data-v="' + s[0] + '" aria-selected="' + (sec === s[0]) + '">' + s[1] + "</button>"; }).join("") + "</div>";
+
+    if (sec === "muscles") {
+      return h + '<p class="note" style="margin:0">Top picks for each muscle, ranked by how well they load it through its full range and what the studies show. Pick 1–2 per muscle.</p>' +
+        '<div style="display:flex;flex-direction:column;gap:8px">' + TC_MUSCLES.map(function (m) {
+        return '<details class="muscle"><summary><span class="stat">' + esc(m.tag) + '</span><span class="mt"><b>' + esc(m.name) + "</b><small>" + esc(m.sub) + "</small></span></summary>" +
+          '<div class="mbody"><p class="note" style="margin:0">' + esc(m.job) + '</p><ol class="picks">' + m.picks.map(function (p, j) {
+            return '<li><span class="rk' + (j < 2 ? " top" : "") + '">' + (j + 1) + "</span><div><b>" + esc(p[0]) + '</b><span class="why">' + esc(p[1]) + "</span></div></li>"; }).join("") + "</ol>" +
+          '<div class="ev"><span class="label">Research</span>' + esc(m.ev) + '</div><div class="kv"><div><span class="label">No gym</span><span class="note">' + esc(m.home) + '</span></div><div><span class="label">Form cue</span><span class="note">' + esc(m.cue) + "</span></div></div></div></details>";
+      }).join("") + "</div>";
+    }
+    if (sec === "rules") {
+      return h + '<div class="panel"><h2>The rules that matter</h2>' + TC_RULES.map(function (r) {
+        return '<div class="rule"><span class="label">' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b><span class="note">' + esc(r[2]) + "</span></div>"; }).join("") + "</div>" +
+        '<div class="panel"><h2>Eating</h2>' + [["Protein", "1.6–2.2 g per kg (0.7–1 g per lb)", "Spread over 3–5 meals of about 30–50 g."], ["Fat", "At least 0.6 g per kg", "Usually 20–35% of calories."], ["Creatine", "3–5 g a day", "The best-studied supplement for strength and muscle."], ["Rate", "Lose 0.5–1% a week, gain 0.25–0.5%", "Faster gains are mostly fat; faster losses cost muscle."]].map(function (r) {
+          return '<div class="rule"><span class="label">' + r[0] + "</span><b>" + r[1] + '</b><span class="note">' + r[2] + "</span></div>"; }).join("") + "</div>" +
+        '<p class="note" style="margin:0">General education, not medical advice. Check with a doctor before big changes if you have a health condition or injury.</p>';
+    }
+
+    // My plan: numbers, weigh-in, workout
+    var prof = data.profile || {}, b = prof.body;
+    if (!b || ui.editBody) {
+      var d0 = b || bodyDefaults();
+      h += '<div class="panel lit"><div class="hud-frame brk" style="position:absolute;inset:-5px;pointer-events:none"></div><div class="panel-head"><h2>Your numbers</h2><span class="label">Calories & macros</span></div>' +
+        '<p class="note" style="margin:0">Enter your stats once. The app works out your daily calories and protein from them.</p>' +
+        '<form data-form="body" class="bodyform">' +
+        '<label><span class="label">Sex</span><select id="b-sex" required><option value="">Choose</option><option value="m"' + (d0.sex === "m" ? " selected" : "") + '>Male</option><option value="f"' + (d0.sex === "f" ? " selected" : "") + ">Female</option></select></label>" +
+        '<label><span class="label">Age</span><input id="b-age" type="number" inputmode="numeric" min="14" max="90" required value="' + esc(d0.age) + '"></label>' +
+        '<label><span class="label">Height (ft, in)</span><span class="row"><input id="b-ft" type="number" inputmode="numeric" min="4" max="7" required value="' + esc(d0.ft) + '" aria-label="Feet"><input id="b-in" type="number" inputmode="numeric" min="0" max="11" required value="' + esc(d0.inch) + '" aria-label="Inches"></span></label>' +
+        '<label><span class="label">Weight (lb)</span><input id="b-lb" type="number" inputmode="decimal" min="80" max="500" step="0.1" required value="' + esc(d0.lb) + '"></label>' +
+        '<label class="full"><span class="label">Activity</span><select id="b-act">' + ACT_OPTS.map(function (o) { return '<option value="' + o[0] + '"' + (String(d0.act) === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>" +
+        '<label><span class="label">Goal</span><select id="b-goal"><option value="cut"' + (d0.goal === "cut" ? " selected" : "") + '>Lose fat</option><option value="maint"' + (d0.goal === "maint" ? " selected" : "") + '>Recomp / maintain</option><option value="bulk"' + (d0.goal === "bulk" ? " selected" : "") + ">Build muscle</option></select></label>" +
+        '<label><span class="label">Lifting experience</span><select id="b-exp"><option value="new"' + (d0.exp === "new" ? " selected" : "") + '>Under 1 year</option><option value="mid"' + (d0.exp === "mid" ? " selected" : "") + '>1–3 years</option><option value="adv"' + (d0.exp === "adv" ? " selected" : "") + ">3+ years</option></select></label>" +
+        '<button class="btn full" type="submit">Save my numbers</button>' + (b ? '<button class="btn line full" type="button" data-act="cancel-body">Cancel</button>' : "") + "</form></div>";
+    } else {
+      var r = tcCalc({ sex: b.sex, age: +b.age, ft: +b.ft, inch: +b.inch, lb: +b.lb, act: +b.act, goal: b.goal, exp: b.exp });
+      var goalTxt = { cut: "Losing fat", maint: "Recomp", bulk: "Building muscle" }[b.goal];
+      h += '<div class="panel lit"><div class="hud-frame brk" style="position:absolute;inset:-5px;pointer-events:none"></div><div class="panel-head"><h2>Your numbers</h2><button class="link" data-act="edit-body">Edit</button></div>' +
+        '<div class="kcal"><span class="xp-big">' + n0(r.kcal) + "<small>KCAL / DAY</small></span><span class=\"note\">" + goalTxt + " · maintenance " + n0(r.tdee) + (r.rateLb ? " · " + (r.rateLb > 0 ? "+" : "") + r.rateLb.toFixed(1) + " lb/week" : "") + "</span></div>" +
+        '<div class="kv3"><div><span class="label">Protein</span><span class="val">' + n0(r.p) + ' g</span></div><div><span class="label">Fat</span><span class="val">' + n0(r.f) + ' g</span></div><div><span class="label">Carbs</span><span class="val">' + n0(r.c) + " g</span></div></div>" +
+        (r.floorHit ? '<p class="note" style="margin:0">Raised to a safe minimum. Lose more slowly or move more instead of eating less.</p>' : "") +
+        '<p class="note" style="margin:0">' + esc(b.lb) + " lb · " + esc(b.ft) + "'" + esc(b.inch) + '" · age ' + esc(b.age) + ". A first estimate: adjust by 100–200 kcal if your weekly average moves too fast or not at all after two weeks.</p></div>";
+
+      // Weigh-in
+      var t = todayKey(), wToday = day(t).weight, a1 = weighAvg(0, 7), a2 = weighAvg(7, 7);
+      var trend = "";
+      if (a1 && a2) {
+        var ch = a1.avg - a2.avg, pct = ch / a2.avg * 100, good;
+        if (b.goal === "cut") good = pct <= -0.4 && pct >= -1.2; else if (b.goal === "bulk") good = pct >= 0.1 && pct <= 0.6; else good = Math.abs(pct) < 0.4;
+        trend = '<p class="note" style="margin:0">This week vs last: <b class="mono">' + (ch > 0 ? "+" : "") + ch.toFixed(1) + " lb</b> (" + (pct > 0 ? "+" : "") + pct.toFixed(2) + "%). " +
+          (good ? '<span style="color:var(--good)">On track.</span>' : b.goal === "cut" ? (pct > -0.4 ? "Slower than planned: try 150 fewer kcal a day." : "Faster than planned: add 150 kcal a day to protect muscle.") : b.goal === "bulk" ? (pct < 0.1 ? "Not gaining yet: add 150 kcal a day." : "Gaining fast: drop 150 kcal a day to limit fat gain.") : "Drifting: nudge calories 100–150 the other way.") + "</p>";
+      }
+      var stale = a1 && Math.abs(a1.avg - b.lb) >= 3;
+      h += '<div class="panel"><div class="panel-head"><h2>Weigh-in</h2><span class="xp">+5 XP</span></div>' +
+        '<form data-form="weigh" class="row"><input type="number" id="weigh-lb" inputmode="decimal" step="0.1" min="60" max="600" placeholder="Today\'s weight (lb)" value="' + (wToday || "") + '"><button class="btn" type="submit">' + (wToday ? "Update" : "Log") + "</button></form>" +
+        '<div class="kv"><div><span class="label">7-day average</span><span class="val">' + (a1 ? a1.avg.toFixed(1) + " lb" : "–") + '</span></div><div><span class="label">Previous 7 days</span><span class="val">' + (a2 ? a2.avg.toFixed(1) + " lb" : "–") + "</span></div></div>" +
+        (trend || '<p class="note" style="margin:0">Weigh in each morning after the bathroom, before eating. Daily weight jumps around; the weekly average is what counts.</p>') +
+        (stale ? '<button class="btn line" data-act="use-avg" data-v="' + a1.avg.toFixed(1) + '" style="align-self:flex-start">Update my numbers to ' + a1.avg.toFixed(1) + " lb</button>" : "") + "</div>";
+    }
+
+    // Workout
+    var prog = progOf(), t2 = todayKey(), doneToday = day(t2).workout, nx = nextWorkout(prog);
+    var shown = doneToday ? prog.days.filter(function (d) { return d[0] === doneToday; })[0] || [doneToday, []] : nx;
+    var week = 0; for (var i = 0; i < 7; i++) if (day(shift(t2, -i)).workout) week++;
+    h += '<div class="panel"><div class="panel-head"><h2>Workout</h2><span class="xp">+15 XP</span></div>' +
+      '<label><span class="label">Program</span><select id="prog-select">' + TC_PROGS.map(function (p) { return '<option value="' + p.id + '"' + (p.id === prog.id ? " selected" : "") + ">" + esc(p.name) + "</option>"; }).join("") + "</select></label>" +
+      '<p class="note" style="margin:0">' + esc(prog.desc) + "</p>" +
+      '<div class="panel-head"><span class="sys">' + (doneToday ? "[System] cleared today" : "[System] next up") + '</span><span class="mono note">' + week + " this week</span></div>" +
+      "<h3>" + esc(shown[0]) + '</h3><ol class="wlist">' + shown[1].map(function (e) { return "<li><span>" + esc(e[0]) + '</span><span class="mono">' + esc(e[1]) + "</span></li>"; }).join("") + "</ol>" +
+      (doneToday ? '<div class="cleared">[SYSTEM] WORKOUT CLEARED · +15 XP</div><button class="link" data-act="workout-undo" style="align-self:flex-start">Undo</button>'
+        : '<button class="cta" data-act="workout-done" data-v="' + esc(shown[0]) + '">Mark workout done</button>') +
+      '<p class="note" style="margin:0">Leave 1–3 reps in the tank on the first exercise, push the rest close to failure. When every set hits the top of the rep range, add weight.</p></div>';
+    return h;
+  }
+
   /* ================= render ================= */
-  var TABS = [["quests", "Quests", "flag"], ["missions", "Missions", "target"], ["log", "Log", "log"], ["status", "Status", "bars"]];
+  var TABS = [["quests", "Quests", "flag"], ["missions", "Missions", "target"], ["train", "Train", "dumbbell"], ["log", "Log", "log"], ["status", "Status", "bars"]];
   function render() {
     var root = $("root"), tabs = $("tabs");
     if (mode !== "scan" && mode !== "unlock" && mode !== "intro" && mode !== "login") stopScramble();
@@ -1074,7 +1385,7 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
       return;
     }
     root.innerHTML = appHud() + '<div class="note" id="status"' + (statusMsg ? "" : " hidden") + ">" + esc(statusMsg) + "</div>" +
-      ({ quests: viewQuests, missions: viewMissions, log: viewLog, status: viewStatus })[ui.tab]();
+      ({ quests: viewQuests, missions: viewMissions, train: viewTrain, log: viewLog, status: viewStatus })[ui.tab]();
     if (statusWarn) $("status").className = "note warn";
     var n = $("note"); if (n) n.value = day(ui.date).note || "";
   }
@@ -1161,7 +1472,10 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
   function acceptPlan() {
     var p = draftPlan;
     var prevScan = (data.profile && data.profile.scanXp) || 0;
+    var old = data.profile || {};
     data.profile = { setupDone: true, answers: scan.answers, plan: p, planSource: planSource, scanXp: Math.max(prevScan, STAGES.length * STAGE_XP), updated: todayKey() };
+    if (old.body) data.profile.body = old.body;
+    if (old.program) data.profile.program = old.program;
     data.habits = p.quests.map(function (q) { return { id: uid(), name: q.name, xp: q.xp, stat: q.stat }; });
     var existing = data.goals.map(function (g) { return g.title; });
     var newGoals = p.missions.filter(function (m) { return existing.indexOf(m.title) < 0; }).map(function (m) {
@@ -1256,6 +1570,12 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     else if (act === "ask-del") { ui.confirmGoal = id; render(); }
     else if (act === "cancel-del") { ui.confirmGoal = null; render(); }
     else if (act === "del-goal") { data.goals = data.goals.filter(function (g) { return g.id !== id; }); ui.confirmGoal = null; saveGoals(); render(); }
+    else if (act === "train-sec") { ui.trainSec = el.dataset.v; render(); }
+    else if (act === "edit-body") { ui.editBody = true; render(); }
+    else if (act === "cancel-body") { ui.editBody = false; render(); }
+    else if (act === "use-avg") { data.profile = Object.assign({}, data.profile, { body: Object.assign({}, data.profile.body, { lb: +el.dataset.v }) }); saveProfile(); toast("Numbers updated"); render(); }
+    else if (act === "workout-done") { setDay(todayKey(), { workout: el.dataset.v }); saveDay(todayKey()); toast("+15 XP · workout cleared"); render(); }
+    else if (act === "workout-undo") { setDay(todayKey(), { workout: null }); saveDay(todayKey()); render(); }
     else if (act === "open-day") { ui.tab = "quests"; ui.date = el.dataset.k; render(); window.scrollTo(0, 0); }
     else if (act === "ask-retake") { ui.confirmRetake = true; render(); }
     else if (act === "cancel-retake") { ui.confirmRetake = false; render(); }
@@ -1264,6 +1584,7 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
 
   document.addEventListener("change", function (e) {
     var el = e.target;
+    if (el.id === "prog-select") { data.profile = Object.assign({}, data.profile || {}, { program: el.value }); saveProfile(); render(); return; }
     if (el.dataset && el.dataset.act === "toggle-step") {
       editGoal(el.dataset.goal, function (g) { (g.steps || []).forEach(function (s) { if (s.id === el.dataset.id) s.done = el.checked; }); });
       if (el.checked) toast("Step cleared");
@@ -1273,6 +1594,17 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
   document.addEventListener("submit", function (e) {
     var f = e.target; e.preventDefault();
     if (f.dataset.form === "login") { var pw = $("auth-pass"); doEmail($("auth-email").value.trim(), pw ? pw.value : ""); return; }
+    if (f.dataset.form === "body") {
+      var body = { sex: $("b-sex").value, age: Math.min(90, Math.max(14, +$("b-age").value || 25)), ft: Math.min(7, Math.max(4, +$("b-ft").value || 5)),
+        inch: Math.min(11, Math.max(0, +$("b-in").value || 0)), lb: Math.min(500, Math.max(80, +$("b-lb").value || 160)), act: $("b-act").value, goal: $("b-goal").value, exp: $("b-exp").value };
+      if (!body.sex) return;
+      data.profile = Object.assign({}, data.profile || {}, { body: body }); ui.editBody = false; saveProfile(); toast("Numbers saved"); render(); return;
+    }
+    if (f.dataset.form === "weigh") {
+      var w = Math.round((+$("weigh-lb").value || 0) * 10) / 10; if (w < 60 || w > 600) return;
+      var had = !!day(todayKey()).weight;
+      setDay(todayKey(), { weight: w }); saveDay(todayKey()); if (!had) toast("+5 XP · weigh-in logged"); render(); return;
+    }
     var input = f.querySelector("input"), val = (input.value || "").trim();
     if (!val) return;
     if (f.dataset.form === "add-quest") {
