@@ -17,4 +17,8 @@ mkdir -p "$out"
   printf '%s\n' '</body></html>'
 } > "$out/index.html"
 cp firebase-config.js "$out/"
+# The training guide, wrapped the same way, served at guide.html
+sed -n '1,/<body>/p' "$out/index.html" > "$out/guide.html"
+cat training-guide.html >> "$out/guide.html"
+printf '%s\n' '</body></html>' >> "$out/guide.html"
 echo "Built $out/index.html"
