@@ -275,6 +275,13 @@ textarea { min-height: 110px; resize: vertical; }
 
 .rule { display: flex; flex-direction: column; gap: 2px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 .rule:last-child { border-bottom: 0; padding-bottom: 0; }
+.eqbox { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.eqbox summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+.eqbox summary::-webkit-details-marker { display: none; }
+.eqbox summary .link { padding: 0; }
+.eqchips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.eqchip { border: 1px solid var(--line-strong); background: transparent; color: var(--muted); border-radius: 99px; padding: 6px 11px; font-size: 0.8rem; }
+.eqchip[aria-pressed="true"] { background: var(--ember); border-color: var(--ember); color: #fff; }
 .lift { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-top: 1px solid var(--line); }
 .lift:first-child { border-top: 0; padding-top: 2px; }
 .lift-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
@@ -360,6 +367,9 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
 
   /* ================= the scan ================= */
   var ALL = "Pick all that apply.";
+  var HOME_EQ = [["db", "Dumbbells"], ["kb", "Kettlebell"], ["bands", "Resistance bands"], ["bar", "Pull-up bar"],
+    ["handles", "Push-up handles"], ["bench", "Bench or sturdy chair"], ["step", "A step or stair"], ["pack", "A backpack you can load with books"],
+    ["rings", "Suspension straps or rings"], ["abwheel", "Ab wheel"], ["bb", "Barbell and rack"], ["nothing", "Nothing, just my body"]];
   var TRIES_OPTS = [["first", "This is my first real try"], ["few", "Once or twice"], ["several", "3 to 5 times"], ["lost", "I've lost count"]];
   var TRIGGER_OPTS = [["stress", "Stress"], ["boredom", "Boredom"], ["alone", "Being alone"], ["night", "Late at night"],
     ["social", "Other people around me"], ["mood", "Feeling down or anxious"], ["auto", "Pure habit, I do it on autopilot"]];
@@ -400,6 +410,7 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
       { id: "access", q: "What do you have access to?", sub: ALL, multi: true, exclusive: "none", opts: [
         ["gym", "A gym or weights", "dumbbell"], ["pool", "A pool", "wave"], ["bike", "A bike", "bike"],
         ["park", "A park or a safe running route", "tree"], ["none", "None of these", "x"]] },
+      { id: "homeEq", q: "What do you have at home to train with?", sub: "Pick everything you own. Home workouts only use what you tick.", multi: true, exclusive: "nothing", opts: HOME_EQ },
       { id: "eating", q: "How would you describe how you eat?", opts: [
         ["healthy", "I eat well most days"], ["inconsistent", "I try, but it's on and off"],
         ["convenience", "Mostly fast or convenience food"], ["unaware", "I barely think about it"]] }
@@ -532,6 +543,7 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     else if (acc.indexOf("park") >= 0) act = a.fitness === "beginner" ? "Brisk walk" : "Run or brisk walk";
     else if (acc.indexOf("bike") >= 0) act = "Bike ride";
     else if (acc.indexOf("pool") >= 0) act = "Swim";
+    else if (arr(a.homeEq).filter(function (x) { return x !== "nothing"; }).length) act = "Home workout";
     else act = a.fitness === "beginner" ? "Brisk walk" : "Bodyweight workout";
     cand([act + ", " + mins + " min", a.fitness === "active" ? 20 : 15, "STR"]);
     if (help.indexOf("earlier") >= 0) cand(["Up by " + hhmm(wakeM) + ", no snooze", 10, "VIT"]);
@@ -1283,7 +1295,63 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     if (a.fitness === "sometimes") return "ul";
     return "fb";
   }
-  function progOf() { var id = (data.profile && data.profile.program) || defaultProgram(); return TC_PROGS.filter(function (p) { return p.id === id; })[0] || TC_PROGS[0]; }
+  function homeEq() {
+    var p = data.profile || {};
+    return arr(p.homeEq || (p.answers && p.answers.homeEq)).filter(function (x) { return x !== "nothing"; });
+  }
+  function homeEqSet() { var p = data.profile || {}; return !!(p.homeEq || (p.answers && p.answers.homeEq)); }
+  // Each slot lists options best-first; the first one the person can do with their own equipment wins.
+  function buildHomeDays(eq) {
+    function has(x) { return eq.indexOf(x) >= 0; }
+    var BW = { bw: true };
+    function pick(opts) { for (var i = 0; i < opts.length; i++) if (opts[i][2]()) return [opts[i][0], opts[i][1]].concat(opts[i][3] ? [opts[i][3]] : []); return null; }
+    var T = function () { return true; };
+    var A = [
+      pick([["Barbell back squat", "3 × 6–10", function () { return has("bb"); }], ["Goblet squat", "3 × 8–15", function () { return has("db") || has("kb"); }],
+        ["Backpack squat", "3 × 12–20", function () { return has("pack"); }], ["Band squat", "3 × 12–20", function () { return has("bands"); }], ["Bodyweight squat, 3-second lower", "3 × 15–25", T, BW]]),
+      pick([["Dumbbell bench press", "3 × 8–12", function () { return has("db") && has("bench"); }], ["Barbell bench press", "3 × 6–10", function () { return has("bb") && has("bench"); }],
+        ["Dumbbell floor press", "3 × 8–12", function () { return has("db"); }], ["Push-ups on handles", "3 × 8–20", function () { return has("handles"); }, BW],
+        ["Ring or strap push-ups", "3 × 8–20", function () { return has("rings"); }, BW], ["Push-ups", "3 × 8–20", T, BW]]),
+      pick([["One-arm dumbbell row", "3 × 8–12", function () { return has("db"); }], ["Kettlebell row", "3 × 8–12", function () { return has("kb"); }],
+        ["Barbell row", "3 × 6–10", function () { return has("bb"); }], ["Ring or strap row", "3 × 8–15", function () { return has("rings"); }, BW],
+        ["Band row", "3 × 12–20", function () { return has("bands"); }], ["Backpack row", "3 × 10–15", function () { return has("pack"); }],
+        ["Towel row on a closed door", "3 × 10–15", T, BW]]),
+      pick([["Barbell Romanian deadlift", "3 × 8–10", function () { return has("bb"); }], ["Dumbbell Romanian deadlift", "3 × 8–12", function () { return has("db"); }],
+        ["Kettlebell swing", "3 × 15–20", function () { return has("kb"); }], ["Single-leg RDL holding a backpack", "3 × 8–12", function () { return has("pack"); }],
+        ["Band good morning", "3 × 12–20", function () { return has("bands"); }], ["Single-leg RDL, bodyweight", "3 × 10–15", T, BW]]),
+      pick([["Dumbbell lateral raise", "3 × 12–20", function () { return has("db"); }], ["Band lateral raise", "3 × 15–25", function () { return has("bands"); }],
+        ["Kettlebell overhead press", "3 × 8–12", function () { return has("kb"); }], ["Pike push-ups", "3 × 6–15", T, BW]]),
+      pick([["Chin-ups", "3 × 5–10", function () { return has("bar"); }, BW], ["Dumbbell curl", "3 × 10–15", function () { return has("db"); }],
+        ["Band curl", "3 × 12–20", function () { return has("bands"); }], ["Kettlebell curl", "3 × 10–15", function () { return has("kb"); }], ["Backpack curl", "3 × 10–15", function () { return has("pack"); }]])
+    ];
+    if (has("abwheel")) A.push(["Ab wheel rollout", "3 × 6–12", BW]);
+    var B = [
+      pick([["Bulgarian split squat with dumbbells", "3 × 8–12", function () { return has("db") && has("bench"); }], ["Bulgarian split squat", "3 × 10–15", function () { return has("bench"); }, BW],
+        ["Reverse lunge with dumbbells", "3 × 8–12", function () { return has("db"); }], ["Step-up", "3 × 10–15", function () { return has("step"); }, BW], ["Reverse lunge", "3 × 10–15", T, BW]]),
+      pick([["Seated dumbbell press", "3 × 8–12", function () { return has("db") && has("bench"); }], ["Standing dumbbell press", "3 × 8–12", function () { return has("db"); }],
+        ["Overhead press (barbell)", "3 × 6–10", function () { return has("bb"); }], ["Kettlebell press", "3 × 8–12", function () { return has("kb"); }],
+        ["Band overhead press", "3 × 12–20", function () { return has("bands"); }], ["Pike push-ups", "3 × 6–15", T, BW]]),
+      pick([["Pull-ups", "3 × 4–10", function () { return has("bar"); }, BW], ["Ring or strap row", "3 × 8–15", function () { return has("rings"); }, BW],
+        ["Band pulldown (band anchored high)", "3 × 12–20", function () { return has("bands"); }], ["Backpack row", "3 × 10–15", function () { return has("pack"); }],
+        ["Towel row on a closed door", "3 × 10–15", T, BW]]),
+      pick([["Barbell hip thrust", "3 × 8–12", function () { return has("bb") && has("bench"); }], ["Dumbbell hip thrust", "3 × 8–12", function () { return has("db") && has("bench"); }],
+        ["Glute bridge with a loaded backpack", "3 × 10–15", function () { return has("pack"); }], ["Single-leg hip thrust off a couch", "3 × 10–15", T, BW]]),
+      pick([["Overhead dumbbell extension", "3 × 10–15", function () { return has("db"); }], ["Band overhead extension", "3 × 12–20", function () { return has("bands"); }],
+        ["Bench dips", "3 × 8–15", function () { return has("bench"); }, BW], ["Close-grip push-ups", "3 × 8–15", T, BW]]),
+      pick([["Single-leg calf raise off a step, holding a dumbbell", "3 × 10–15", function () { return has("step") && has("db"); }],
+        ["Single-leg calf raise off a step", "3 × 12–20", function () { return has("step"); }, BW], ["Single-leg calf raise on the floor, 2-second hold", "3 × 15–25", T, BW]])
+    ];
+    if (has("bar")) B.push(["Hanging knee raise", "3 × 8–15", BW]);
+    return [["Day A", A.filter(Boolean)], ["Day B", B.filter(Boolean)]];
+  }
+  function progOf() {
+    var id = (data.profile && data.profile.program) || defaultProgram();
+    var base = TC_PROGS.filter(function (p) { return p.id === id; })[0] || TC_PROGS[0];
+    if (base.id !== "home") return base;
+    var eq = homeEq(), names = eq.map(function (x) { return optLabel("homeEq", x).toLowerCase(); });
+    return { id: "home", name: base.name, days: buildHomeDays(eq),
+      desc: (eq.length ? "Built from what you have: " + names.join(", ") + "." : "Bodyweight only, since you haven't ticked any equipment.") + " Two days, alternated 3 times a week. Push sets close to failure since loads are lighter." };
+  }
   function nextWorkout(prog) {
     var names = prog.days.map(function (d) { return d[0]; }), t = todayKey();
     var keys = Object.keys(data.days).filter(function (k) { return k < t && names.indexOf(data.days[k].workout) >= 0; }).sort();
@@ -1315,14 +1383,15 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
   function roundW(w) { var step = w >= 60 ? 5 : 2.5; return Math.max(step, Math.round(w / step) * step); }
 
   // Weight and sets for one program line, from the lifter's own numbers.
-  function prescribe(exName, scheme, idx) {
+  function prescribe(exName, scheme, idx, flags) {
     var m = /(\d+)\s*×\s*(\d+)(?:–(\d+))?/.exec(scheme || ""), k = liftKeyFor(exName), x = (data.lifts || {})[k] || {};
     var sets = m ? Math.min(3, +m[1]) : 3, lo = m ? +m[2] : 8, hi = m && m[3] ? +m[3] : lo;
     var b = data.profile && data.profile.body, a = (data.profile && data.profile.answers) || {};
     var newbie = (b && b.exp === "new") || a.fitness === "beginner";
     if (newbie && idx >= 2) sets = Math.min(sets, 2);
-    var res = { key: k, sets: sets, lo: lo, hi: hi, w: null, bw: false, reps: m ? (lo === hi ? String(lo) : lo + "–" + hi) : scheme, source: "" };
+    var res = { key: k, sets: sets, lo: lo, hi: hi, w: null, bw: false, bwEx: false, reps: m ? (lo === hi ? String(lo) : lo + "–" + hi) : scheme, source: "" };
     var cf = x.comfy, pr = x.pr;
+    res.bwEx = !!(flags && flags.bw);
     if ((cf && cf.w === 0) || (!cf && pr && pr.w === 0)) {
       var rr = cf ? cf.r : Math.max(1, Math.round(pr.r * 0.75));
       res.bw = true; res.reps = String(Math.min(hi, rr)); res.source = cf ? "comfortable" : "PR";
@@ -1458,9 +1527,12 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     h += '<div class="panel"><div class="panel-head"><h2>Workout</h2><span class="xp">+15 XP</span></div>' +
       '<label><span class="label">Program</span><select id="prog-select">' + TC_PROGS.map(function (p) { return '<option value="' + p.id + '"' + (p.id === prog.id ? " selected" : "") + ">" + esc(p.name) + "</option>"; }).join("") + "</select></label>" +
       '<p class="note" style="margin:0">' + esc(prog.desc) + "</p>" +
+      (prog.id === "home" ? '<details class="eqbox"' + (homeEqSet() && !ui.eqOpen ? "" : " open") + '><summary><span class="label">Your home equipment</span><span class="link">' + (homeEqSet() ? "Edit" : "Set it up") + '</span></summary><div class="eqchips">' +
+        HOME_EQ.map(function (o) { var on = o[0] === "nothing" ? (homeEqSet() && !homeEq().length) : homeEq().indexOf(o[0]) >= 0;
+          return '<button class="eqchip" data-act="eq-toggle" data-v="' + o[0] + '" aria-pressed="' + on + '">' + (on ? "✓ " : "") + esc(o[1]) + "</button>"; }).join("") + "</div></details>" : "") +
       '<div class="panel-head"><span class="sys">' + (doneToday ? "[System] cleared today" : "[System] next up") + '</span><span class="mono note">' + week + " this week</span></div>" +
       "<h3>" + esc(shown[0]) + '</h3><ol class="wlist">' + shown[1].map(function (e, ei) {
-        var r = prescribe(e[0], e[1], ei), load;
+        var r = prescribe(e[0], e[1], ei, e[2]), load;
         if (r.w) load = '<b class="mono">' + r.w + " lb</b> · " + r.sets + " × " + r.reps;
         else if (r.bw) load = '<b class="mono">Bodyweight</b> · ' + r.sets + " × " + r.reps;
         else load = r.sets + " × " + r.reps;
@@ -1468,6 +1540,7 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
         return '<li><div class="wl"><span class="wn">' + esc(e[0]) + '</span><span class="wload">' + load + "</span></div>" + warm +
           (r.w || r.bw
             ? '<div class="wact"><span class="note">From your ' + r.source + " numbers</span>" + (r.w ? '<button class="link" data-act="lift-bump" data-k="' + esc(r.key) + '" data-name="' + esc(LIFT_ALIAS[e[0]] || e[0]) + '" data-w="' + r.w + '" data-lo="' + r.lo + '">Hit ' + r.hi + " on all sets? Add weight</button>" : "") + "</div>"
+            : r.bwEx ? '<div class="wact"><span class="note">Bodyweight</span><button class="link" data-act="lift-goto" data-k="' + esc(r.key) + '">Log your reps</button></div>'
             : '<div class="wact"><button class="link" data-act="lift-goto" data-k="' + esc(r.key) + '">Set your weight</button><span class="note">to get a target</span></div>') + "</li>";
       }).join("") + "</ol>" +
       (doneToday ? '<div class="cleared">[SYSTEM] WORKOUT CLEARED · +15 XP</div><button class="link" data-act="workout-undo" style="align-self:flex-start">Undo</button>'
@@ -1594,6 +1667,7 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     data.profile = { setupDone: true, answers: scan.answers, plan: p, planSource: planSource, scanXp: Math.max(prevScan, STAGES.length * STAGE_XP), updated: todayKey() };
     if (old.body) data.profile.body = old.body;
     if (old.program) data.profile.program = old.program;
+    if (scan.answers.homeEq) data.profile.homeEq = arr(scan.answers.homeEq); else if (old.homeEq) data.profile.homeEq = old.homeEq;
     data.habits = p.quests.map(function (q) { return { id: uid(), name: q.name, xp: q.xp, stat: q.stat }; });
     var existing = data.goals.map(function (g) { return g.title; });
     var newGoals = p.missions.filter(function (m) { return existing.indexOf(m.title) < 0; }).map(function (m) {
@@ -1688,6 +1762,12 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     else if (act === "ask-del") { ui.confirmGoal = id; render(); }
     else if (act === "cancel-del") { ui.confirmGoal = null; render(); }
     else if (act === "del-goal") { data.goals = data.goals.filter(function (g) { return g.id !== id; }); ui.confirmGoal = null; saveGoals(); render(); }
+    else if (act === "eq-toggle") {
+      var cur = homeEq().slice(), v2 = el.dataset.v, ix2 = cur.indexOf(v2);
+      if (v2 === "nothing") cur = []; else if (ix2 >= 0) cur.splice(ix2, 1); else cur.push(v2);
+      data.profile = Object.assign({}, data.profile || {}, { homeEq: cur.length ? cur : ["nothing"] }); saveProfile(); ui.eqOpen = true; render();
+      var bx = document.querySelector("details.eqbox"); if (bx) bx.open = true;
+    }
     else if (act === "train-sec") { ui.trainSec = el.dataset.v; render(); }
     else if (act === "lift-edit") { ui.editLift = el.dataset.k; render(); var fw = $("lf-pw"); if (fw) fw.focus(); }
     else if (act === "lift-goto") { ui.trainSec = "lifts"; ui.editLift = el.dataset.k; render(); var fe = document.querySelector("form[data-form=lift]"); if (fe) { fe.scrollIntoView({ block: "center" }); var pw2 = $("lf-pw"); if (pw2) pw2.focus({ preventScroll: true }); } }
