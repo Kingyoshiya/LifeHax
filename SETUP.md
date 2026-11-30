@@ -5,7 +5,7 @@ for its web link. Setup takes about 10 minutes, easiest on a computer. You only 
 
 ## 1. Create a Firebase project
 1. Go to https://console.firebase.google.com and sign in with your Google account.
-2. Click **Create a project** (or **Add project**). Name it something like `daily-ledger`.
+2. Click **Create a project** (or **Add project**). Name it something like `lifehax`.
 3. Google Analytics is optional: turn it off to keep things simple. Click **Create project**.
 
 ## 2. Turn on sign-in

@@ -1,4 +1,4 @@
-<title>Daily Ledger</title>
+<title>LifeHax</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -827,7 +827,7 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
 
   function viewSetup() {
     return hud({ active: 0, doneCount: 0, decrypting: true, back: false, title: "[System] new player detected" }) +
-      '<div class="auth"><span class="pill" style="align-self:flex-start">System · welcome</span><h1>Level up your life.</h1>' +
+      '<div class="auth"><span class="pill" style="align-self:flex-start">LifeHax</span><h1>Cheat codes for real life.</h1>' +
       '<p class="note" style="font-size:.95rem;margin:0">Daily quests, workouts built around your body and your gear, missions, XP and ranks. A two-minute scan builds your plan.</p>' +
       '<p class="note" style="margin:0">Accounts aren\'t switched on yet, so your progress saves in this browser on this device. Use the same phone and browser each time, and don\'t clear your browsing data.</p>' +
       '<button class="cta" data-act="use-local">Start</button>' +
@@ -839,7 +839,7 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
   function viewLogin() {
     var m = auth.mode;
     var h = hud({ active: 0, doneCount: 0, decrypting: true, back: false, title: "[System] identify player" }) +
-      '<div class="auth"><span class="pill" style="align-self:flex-start">System · sign in</span>' +
+      '<div class="auth"><span class="pill" style="align-self:flex-start">LifeHax · sign in</span>' +
       "<h1>" + (m === "up" ? "Create your account." : m === "reset" ? "Reset your password." : "Welcome back, player.") + "</h1>" +
       '<p class="note" style="font-size:.95rem;margin:0">' + (m === "reset" ? "Enter your email and we'll send you a link to set a new password." : "Your quests, XP and log are saved to your account, so they follow you to any phone or computer.") + "</p>";
     if (m !== "reset") h += '<button class="gbtn" data-act="google"' + (auth.busy ? " disabled" : "") + ">" + G_ICON + "Continue with Google</button><div class=\"or\">OR USE EMAIL</div>";
@@ -930,7 +930,7 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     var hasOld = data.habits.length > 0;
     return hud({ active: 0, doneCount: 0, decrypting: true, back: false, title: "[System] new player detected" }) +
       '<div style="margin-top:4vh;display:flex;flex-direction:column;gap:14px">' +
-      '<span class="pill" style="align-self:flex-start">System scan</span>' +
+      '<span class="pill" style="align-self:flex-start">LifeHax · system scan</span>' +
       "<h1>Let's build your plan.</h1>" +
       '<p class="note" style="font-size:.95rem;margin:0">Six short scans, about two minutes. Your answers become your daily quests, your missions and your sleep targets. Clearing quests earns XP and raises your rank.</p>' +
       '<div class="opts">' + STAGES.map(function (s) { return '<div class="opt" style="pointer-events:none"><span class="ico">' + ic(s.icon) + '</span><span class="t">' + s.label + '</span><span class="xp">+' + STAGE_XP + " XP</span></div>"; }).join("") + "</div>" +

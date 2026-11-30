@@ -1,7 +1,7 @@
 {
-  "name": "Daily Ledger",
-  "short_name": "Ledger",
-  "description": "Daily quests, workouts, missions and XP for leveling up your life.",
+  "name": "LifeHax",
+  "short_name": "LifeHax",
+  "description": "Cheat codes for real life: daily quests, workouts, missions and XP.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

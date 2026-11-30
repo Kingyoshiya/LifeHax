@@ -1,4 +1,6 @@
-# Daily Ledger
+# LifeHax
+
+Cheat codes for real life.
 
 A private self-improvement app for one person, styled as a dark "system" HUD.
 
