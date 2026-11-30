@@ -11,12 +11,17 @@ mkdir -p "$out"
     '<meta name="apple-mobile-web-app-capable" content="yes">' \
     '<meta name="mobile-web-app-capable" content="yes">' \
     '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">' \
+    '<meta name="apple-mobile-web-app-title" content="Ledger">' \
+    '<link rel="manifest" href="manifest.webmanifest">' \
+    '<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">' \
+    '<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">' \
     '<style>:root{padding-top:env(safe-area-inset-top,0px)}</style>' \
     '</head><body>'
   cat index.html
   printf '%s\n' '</body></html>'
 } > "$out/index.html"
-cp firebase-config.js "$out/"
+cp firebase-config.js manifest.webmanifest "$out/"
+mkdir -p "$out/assets" && cp assets/*.png "$out/assets/"
 # The training guide, wrapped the same way, served at guide.html
 sed -n '1,/<body>/p' "$out/index.html" > "$out/guide.html"
 cat training-guide.html >> "$out/guide.html"

@@ -826,9 +826,12 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
   }
 
   function viewSetup() {
-    return '<div class="auth"><span class="pill" style="align-self:flex-start">System · setup needed</span><h1>Sign-in isn\'t set up yet.</h1>' +
-      '<p class="note" style="font-size:.95rem;margin:0">Add your Firebase settings to <span class="mono">firebase-config.js</span> to turn on accounts. The steps are in <span class="mono">SETUP.md</span>.</p>' +
-      '<button class="ghost" data-act="use-local">Try it on this device for now</button></div>';
+    return hud({ active: 0, doneCount: 0, decrypting: true, back: false, title: "[System] new player detected" }) +
+      '<div class="auth"><span class="pill" style="align-self:flex-start">System · welcome</span><h1>Level up your life.</h1>' +
+      '<p class="note" style="font-size:.95rem;margin:0">Daily quests, workouts built around your body and your gear, missions, XP and ranks. A two-minute scan builds your plan.</p>' +
+      '<p class="note" style="margin:0">Accounts aren\'t switched on yet, so your progress saves in this browser on this device. Use the same phone and browser each time, and don\'t clear your browsing data.</p>' +
+      '<button class="cta" data-act="use-local">Start</button>' +
+      '<p class="note" style="margin:0">Tip: add this page to your home screen (Share → Add to Home Screen on iPhone, or the browser menu on Android) so it opens like an app.</p></div>';
   }
 
   var G_ICON = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.1 5.3-4.6 7l7.1 5.5c4.2-3.9 7.2-9.6 7.2-17z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.1-5.5c-2 1.4-4.6 2.2-8.8 2.2-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>';
