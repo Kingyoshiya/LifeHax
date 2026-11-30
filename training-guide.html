@@ -1,0 +1,584 @@
+<title>Training Codex</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: one 760px reading column; sticky section chips; calculator first, then principles, muscles, programs, nutrition, sources.
+   Deliberately single-theme dark to match the LifeHax app. */
+:root {
+  --bg: #0b0705;
+  --panel: #150d08;
+  --panel-2: #1c120c;
+  --line: rgba(255, 128, 48, 0.2);
+  --line-strong: rgba(255, 128, 48, 0.5);
+  --fg: #f4ece6;
+  --muted: #b3a294;
+  --dim: #7a685c;
+  --ember: #ff6a13;
+  --ember-hi: #ff8a3d;
+  --gold: #e9b35a;
+  --good: #5fd39a;
+  --display: "Archivo", "Arial Black", system-ui, sans-serif;
+  --body: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); scroll-padding-top: 64px; }
+body {
+  margin: 0; background:
+    radial-gradient(110% 40% at 50% -5%, rgba(255,106,19,0.16), transparent 60%), var(--bg);
+  color: var(--fg); font-family: var(--body); font-size: 16px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 64px;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 56px; }
+h1, h2, h3, h4 { font-family: var(--display); font-stretch: 112%; margin: 0; text-wrap: balance; letter-spacing: -0.01em; line-height: 1.15; }
+h1 { font-size: clamp(2rem, 6vw, 2.9rem); font-weight: 800; font-stretch: 120%; }
+h2 { font-size: 1.6rem; font-weight: 800; }
+h3 { font-size: 1.15rem; font-weight: 750; }
+h4 { font-size: 0.98rem; font-weight: 700; }
+p { margin: 0; max-width: 66ch; }
+a { color: var(--ember-hi); text-underline-offset: 3px; }
+a:hover { color: #ffb380; }
+:focus-visible { outline: 2px solid var(--ember-hi); outline-offset: 2px; }
+.sys { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ember-hi); font-weight: 700; }
+.muted { color: var(--muted); }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+section { display: flex; flex-direction: column; gap: 18px; }
+.lede { font-size: 1.08rem; color: var(--muted); }
+
+/* Hero */
+.hero { padding-top: 40px; display: flex; flex-direction: column; gap: 16px; }
+.hero .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 99px; border: 1px solid var(--ember); font-family: var(--mono); font-size: 0.66rem; font-weight: 700; letter-spacing: 0.1em; color: var(--ember-hi); text-transform: uppercase; background: rgba(255,106,19,0.08); }
+.pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ember); box-shadow: 0 0 8px var(--ember); }
+
+/* Sticky section nav */
+nav.toc { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: rgba(11,7,5,0.94); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))); padding: 10px max(16px, env(safe-area-inset-left, 0px)); }
+nav.toc .in { max-width: 760px; margin: 0 auto; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+nav.toc .in::-webkit-scrollbar { display: none; }
+nav.toc a { flex: none; text-decoration: none; font-family: var(--mono); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; }
+nav.toc a:hover { color: var(--fg); border-color: var(--line-strong); }
+
+/* Panels */
+.panel { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+.panel.lit { border-color: var(--line-strong); box-shadow: 0 0 30px rgba(255,106,19,0.14); }
+.brk { position: absolute; inset: -5px; pointer-events: none; border-radius: 14px; --b: var(--ember);
+  background:
+    linear-gradient(var(--b), var(--b)) top left / 16px 2px no-repeat, linear-gradient(var(--b), var(--b)) top left / 2px 16px no-repeat,
+    linear-gradient(var(--b), var(--b)) top right / 16px 2px no-repeat, linear-gradient(var(--b), var(--b)) top right / 2px 16px no-repeat,
+    linear-gradient(var(--b), var(--b)) bottom left / 16px 2px no-repeat, linear-gradient(var(--b), var(--b)) bottom left / 2px 16px no-repeat,
+    linear-gradient(var(--b), var(--b)) bottom right / 16px 2px no-repeat, linear-gradient(var(--b), var(--b)) bottom right / 2px 16px no-repeat; }
+
+/* Calculator */
+.calc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.field.full { grid-column: 1 / -1; }
+.label { font-family: var(--mono); font-size: 0.64rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+input, select { font: inherit; color: var(--fg); width: 100%; min-width: 0; background: rgba(0,0,0,0.35); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.pair { display: flex; gap: 8px; }
+.pair input { flex: 1; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; background: rgba(0,0,0,0.35); border: 1px solid var(--line); border-radius: 8px; padding: 3px; }
+.seg button { font: inherit; font-size: 0.86rem; border: 0; border-radius: 6px; background: transparent; color: var(--muted); padding: 7px 4px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--ember); color: #fff; font-weight: 700; box-shadow: 0 0 12px rgba(255,106,19,0.45); }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.presets button { font: inherit; font-size: 0.82rem; cursor: pointer; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--line-strong); background: transparent; color: var(--fg); }
+.presets button:hover { background: rgba(255,106,19,0.1); }
+.out { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.stat { border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 2px; background: var(--panel-2); min-width: 0; }
+.stat.main { grid-column: 1 / -1; border-color: var(--line-strong); background: linear-gradient(180deg, rgba(255,106,19,0.14), rgba(255,106,19,0.03)); }
+.stat .v { font-family: var(--display); font-stretch: 120%; font-weight: 800; font-size: 1.5rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.stat.main .v { font-size: 2.6rem; }
+.stat .s { font-size: 0.8rem; color: var(--muted); }
+.macro-bar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: rgba(255,255,255,0.05); }
+.macro-bar i { display: block; height: 100%; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.8rem; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; background: var(--c); vertical-align: 0; }
+.note { font-size: 0.85rem; color: var(--muted); }
+
+/* Tables */
+.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+table { width: 100%; border-collapse: collapse; font-size: 0.88rem; min-width: 560px; }
+th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--mono); font-size: 0.64rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 700; background: var(--panel-2); position: sticky; top: 0; }
+td.n { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+tbody tr:hover td { background: rgba(255,106,19,0.04); }
+
+/* Principles */
+.rules { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.rule { border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 6px; background: var(--panel); min-width: 0; }
+.rule .k { font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.1em; color: var(--ember-hi); font-weight: 700; text-transform: uppercase; }
+.rule .big { font-family: var(--display); font-stretch: 118%; font-weight: 800; font-size: 1.25rem; }
+.rule p { font-size: 0.9rem; color: var(--muted); }
+
+/* Muscles */
+details.muscle { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+details.muscle[open] { border-color: var(--line-strong); }
+details.muscle summary { list-style: none; cursor: pointer; padding: 14px 16px; display: flex; align-items: center; gap: 12px; }
+details.muscle summary::-webkit-details-marker { display: none; }
+.tag { font-family: var(--mono); font-size: 0.62rem; font-weight: 700; letter-spacing: 0.06em; color: var(--ember-hi); border: 1px solid var(--ember); border-radius: 4px; padding: 2px 6px; flex: none; }
+details.muscle summary h3 { flex: 1; min-width: 0; }
+details.muscle summary .sub { color: var(--muted); font-size: 0.82rem; font-family: var(--body); font-stretch: 100%; font-weight: 400; display: block; margin-top: 2px; }
+details.muscle summary::after { content: "+"; font-family: var(--mono); color: var(--ember-hi); font-size: 1.2rem; }
+details.muscle[open] summary::after { content: "−"; }
+.mbody { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 14px; }
+.picks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.picks li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; align-items: start; }
+.picks .rk { font-family: var(--mono); font-weight: 700; font-size: 0.78rem; color: var(--bg); background: var(--ember); border-radius: 5px; text-align: center; padding: 2px 0; }
+.picks li:nth-child(n+3) .rk { background: transparent; color: var(--ember-hi); border: 1px solid var(--ember); }
+.picks b { font-weight: 650; }
+.picks span.why { display: block; color: var(--muted); font-size: 0.86rem; }
+.ev { border-left: 2px solid var(--gold); padding: 8px 12px; background: rgba(233,179,90,0.06); border-radius: 0 8px 8px 0; font-size: 0.88rem; }
+.ev .label { color: var(--gold); display: block; margin-bottom: 2px; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.mini { font-size: 0.88rem; }
+.mini .label { display: block; margin-bottom: 4px; }
+
+/* Programs */
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.tabs button { font: inherit; font-size: 0.86rem; cursor: pointer; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--muted); }
+.tabs button[aria-selected="true"] { background: var(--ember); border-color: var(--ember); color: #fff; font-weight: 700; }
+.days { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.day { border: 1px solid var(--line); border-radius: 10px; padding: 14px; background: var(--panel); min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.day ol { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; }
+.day li { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px dashed var(--line); padding-bottom: 5px; }
+.day li:last-child { border-bottom: 0; }
+.day li span:last-child { font-family: var(--mono); font-size: 0.8rem; color: var(--ember-hi); white-space: nowrap; }
+
+ul.plain { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; max-width: 66ch; }
+ol.src { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; font-size: 0.86rem; color: var(--muted); }
+.warn { border: 1px solid rgba(255,107,94,0.45); background: rgba(255,107,94,0.06); border-radius: 10px; padding: 14px; font-size: 0.9rem; }
+
+@media (max-width: 560px) {
+  .calc-grid, .rules, .two, .days { grid-template-columns: minmax(0, 1fr); }
+  .out { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat.main .v { font-size: 2.2rem; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header class="hero">
+    <div class="pills"><span class="pill">System · training codex</span></div>
+    <h1>Build muscle, lose fat, and know why it works.</h1>
+    <p class="lede">A trainer's reference built from the research: how many calories and how much protein your body needs, the best exercises for every muscle, how many sets and reps to do, and ready-made programs. Numbers are starting points; your scale and logbook tell you what to adjust.</p>
+  </header>
+
+  <nav class="toc" aria-label="Sections"><div class="in">
+    <a href="#calories">Calories</a><a href="#sizes">Body sizes</a><a href="#principles">Training rules</a><a href="#muscles">Muscles</a><a href="#programs">Programs</a><a href="#nutrition">Nutrition</a><a href="#safety">Safety</a><a href="#sources">Sources</a>
+  </div></nav>
+
+  <!-- ============ CALCULATOR ============ -->
+  <section id="calories">
+    <span class="sys">01 · Fuel</span>
+    <h2>Your calories and macros</h2>
+    <p class="muted">Uses the Mifflin-St Jeor equation, which lands within 10% of measured resting burn for most people, more often than the other common formulas. It's less accurate for people with obesity and older adults, so treat the result as a first guess and adjust after two weeks.</p>
+
+    <div class="panel lit">
+      <div class="brk"></div>
+      <div class="presets"><span class="label">Try</span>
+        <button type="button" data-preset="small">140 lb · 5'6"</button>
+        <button type="button" data-preset="mid">185 lb · 5'11"</button>
+        <button type="button" data-preset="big">230 lb · 6'3"</button>
+      </div>
+      <div class="calc-grid">
+        <div class="field"><span class="label">Sex</span><div class="seg" id="sex"><button type="button" data-v="m" aria-pressed="true">Male</button><button type="button" data-v="f" aria-pressed="false">Female</button></div></div>
+        <div class="field"><label class="label" for="age">Age</label><input id="age" type="number" inputmode="numeric" min="14" max="90" value="25"></div>
+        <div class="field"><span class="label">Height</span><div class="pair"><input id="ft" type="number" inputmode="numeric" min="4" max="7" value="5" aria-label="Feet"><input id="in" type="number" inputmode="numeric" min="0" max="11" value="11" aria-label="Inches"></div></div>
+        <div class="field"><label class="label" for="lb">Weight (lb)</label><input id="lb" type="number" inputmode="decimal" min="80" max="500" value="185"></div>
+        <div class="field full"><label class="label" for="act">Activity (training plus daily movement)</label>
+          <select id="act">
+            <option value="1.2">Desk job, little walking, no training</option>
+            <option value="1.375">Desk job, trains 2–3 days a week</option>
+            <option value="1.55" selected>Trains 3–5 days a week, or on your feet a lot</option>
+            <option value="1.725">Trains hard 6–7 days, or physical job plus training</option>
+            <option value="1.9">Athlete training twice a day, or heavy labor</option>
+          </select></div>
+        <div class="field full"><span class="label">Goal</span><div class="seg" id="goal"><button type="button" data-v="cut" aria-pressed="false">Lose fat</button><button type="button" data-v="maint" aria-pressed="false">Recomp</button><button type="button" data-v="bulk" aria-pressed="true">Build muscle</button></div></div>
+        <div class="field full" id="exp-field"><span class="label">Lifting experience</span><div class="seg" id="exp"><button type="button" data-v="new" aria-pressed="true">Under 1 year</button><button type="button" data-v="mid" aria-pressed="false">1–3 years</button><button type="button" data-v="adv" aria-pressed="false">3+ years</button></div></div>
+      </div>
+
+      <div class="out" aria-live="polite">
+        <div class="stat main"><span class="label">Eat per day</span><span class="v" id="o-kcal">0</span><span class="s" id="o-kcal-s"></span></div>
+        <div class="stat"><span class="label">Maintenance</span><span class="v" id="o-tdee">0</span><span class="s">kcal/day</span></div>
+        <div class="stat"><span class="label">Resting burn</span><span class="v" id="o-bmr">0</span><span class="s">kcal/day (BMR)</span></div>
+        <div class="stat"><span class="label">Expected change</span><span class="v" id="o-rate">0</span><span class="s" id="o-rate-s">lb per week</span></div>
+        <div class="stat"><span class="label">Protein</span><span class="v" id="o-p">0</span><span class="s" id="o-p-s"></span></div>
+        <div class="stat"><span class="label">Fat</span><span class="v" id="o-f">0</span><span class="s">g/day</span></div>
+        <div class="stat"><span class="label">Carbs</span><span class="v" id="o-c">0</span><span class="s">g/day</span></div>
+      </div>
+      <div class="macro-bar" aria-hidden="true"><i id="mb-p" style="--c:var(--ember);background:var(--ember)"></i><i id="mb-f" style="background:var(--gold)"></i><i id="mb-c" style="background:#8a6f5d"></i></div>
+      <div class="legend"><span style="--c:var(--ember)">Protein 4 kcal/g</span><span style="--c:var(--gold)">Fat 9 kcal/g</span><span style="--c:#8a6f5d">Carbs 4 kcal/g</span></div>
+      <p class="note" id="o-note"></p>
+    </div>
+
+    <div class="two">
+      <div class="mini"><span class="label">How it's worked out</span>
+        <p class="muted">Resting burn = 10 × weight in kg + 6.25 × height in cm − 5 × age, then +5 for men or −161 for women. Maintenance = resting burn × activity. Fat loss aims for about 0.75% of body weight a week (1% if BMI is 30+), never more than a 25% cut. Muscle gain adds 10%, 7.5% or 5% by experience.</p></div>
+      <div class="mini"><span class="label">Adjust after two weeks</span>
+        <p class="muted">Weigh yourself every morning and compare weekly averages. Losing too fast or not at all? Move calories 100–200 a day and give it another two weeks. Gaining more than about 0.5% a week while bulking usually means extra fat, not extra muscle.</p></div>
+    </div>
+  </section>
+
+  <!-- ============ BODY SIZES ============ -->
+  <section id="sizes">
+    <span class="sys">02 · Reference</span>
+    <h2>Calories by body size</h2>
+    <p class="muted">Calculated with the same formula for a 25-year-old who trains 3–5 days a week. Older people burn a little less (about 50 kcal less per 10 years). Women of the same height and weight burn about 166 kcal less at rest.</p>
+    <div class="tbl"><table>
+      <thead><tr><th>Body</th><th>Maintenance</th><th>Lose fat</th><th>Build muscle (new lifter)</th><th>Protein</th></tr></thead>
+      <tbody id="size-rows"></tbody>
+    </table></div>
+    <p class="note">Protein range is 1.6–2.2 g per kg of body weight. For a BMI of 30 or more it's based on the weight you'd have at a BMI of 25, since extra fat doesn't need extra protein.</p>
+  </section>
+
+  <!-- ============ PRINCIPLES ============ -->
+  <section id="principles">
+    <span class="sys">03 · Rules</span>
+    <h2>The training rules that matter</h2>
+    <p class="muted">Exercise choice matters less than people think. These variables decide most of your results.</p>
+    <div class="rules">
+      <div class="rule"><span class="k">Volume</span><span class="big">10–20 hard sets</span><p>per muscle per week. More sets build more muscle, with diminishing returns as you go up. Beginners grow well on about 10; start there and add sets only when progress stalls.</p></div>
+      <div class="rule"><span class="k">Frequency</span><span class="big">2× a week</span><p>per muscle. Frequency mainly helps you spread volume so each session stays productive. Ten sets for chest done as two sessions of five beats one session of ten.</p></div>
+      <div class="rule"><span class="k">Effort</span><span class="big">0–3 reps from failure</span><p>Sets only count if they're hard. Stop with 1–3 reps left on big lifts like squats and deadlifts. Small exercises like curls and raises can go to failure safely.</p></div>
+      <div class="rule"><span class="k">Reps</span><span class="big">5–30 all work</span><p>Light and heavy weights build similar muscle when sets end near failure. Heavy weight (1–6 reps) builds the most strength. Practical default: 6–10 on compound lifts, 10–20 on isolation work.</p></div>
+      <div class="rule"><span class="k">Range of motion</span><span class="big">Own the stretch</span><p>Use full range, and don't skip the bottom where the muscle is longest. Studies on calves, quads, hamstrings and triceps found more growth when the stretched position was loaded.</p></div>
+      <div class="rule"><span class="k">Progression</span><span class="big">Double progression</span><p>Pick a range like 8–12. Add reps each week. When every set hits 12, add the smallest weight jump (2.5–5%) and start again at 8. Log every set.</p></div>
+      <div class="rule"><span class="k">Rest</span><span class="big">2–3 min big lifts</span><p>Longer rest lets you do more reps on the next set, which means more growth. 1–2 minutes is fine for isolation exercises.</p></div>
+      <div class="rule"><span class="k">Recovery</span><span class="big">Deload every 6–10 weeks</span><p>Cut sets in half for a week when joints ache, sleep worsens, or weights stall for two weeks. Sleep 7–9 hours; growth happens between sessions.</p></div>
+    </div>
+  </section>
+
+  <!-- ============ MUSCLES ============ -->
+  <section id="muscles">
+    <span class="sys">04 · Anatomy</span>
+    <h2>Best exercises for every muscle</h2>
+    <p class="muted">Ranked by how well they load the muscle through its full range, how easy they are to progress, and what the hypertrophy studies show. Pick 1–2 per muscle, and rotate in others every few months if you get bored. Tap a muscle to open it.</p>
+    <div id="muscle-list" style="display:flex;flex-direction:column;gap:10px"></div>
+  </section>
+
+  <!-- ============ PROGRAMS ============ -->
+  <section id="programs">
+    <span class="sys">05 · Programs</span>
+    <h2>Ready-made programs</h2>
+    <p class="muted">Sets × reps. Leave 1–3 reps in the tank on the first exercise of each day; push the rest close to failure. Add weight using double progression.</p>
+    <div class="tabs" role="tablist" id="prog-tabs"></div>
+    <p class="note" id="prog-desc"></p>
+    <div class="days" id="prog-days"></div>
+  </section>
+
+  <!-- ============ NUTRITION ============ -->
+  <section id="nutrition">
+    <span class="sys">06 · Nutrition</span>
+    <h2>Eating for results</h2>
+    <div class="rules">
+      <div class="rule"><span class="k">Protein</span><span class="big">1.6–2.2 g/kg</span><p>About 0.7–1 g per pound. Gains from extra protein level off around 1.6 g/kg in the research; go higher when cutting, because it protects muscle in a deficit.</p></div>
+      <div class="rule"><span class="k">Spread it</span><span class="big">3–5 meals</span><p>Roughly 0.4 g/kg per meal (30–50 g for most people), including one within a few hours of training.</p></div>
+      <div class="rule"><span class="k">Fat</span><span class="big">≥ 0.6 g/kg</span><p>Don't drop fat below this for long; it supports hormones. 20–35% of calories is a normal range.</p></div>
+      <div class="rule"><span class="k">Carbs</span><span class="big">The rest</span><p>Carbs fuel hard training. Whole grains, potatoes, rice, fruit and beans give energy plus fiber (aim for 25–40 g of fiber a day).</p></div>
+      <div class="rule"><span class="k">Creatine</span><span class="big">3–5 g a day</span><p>The best-studied supplement for strength and muscle. Creatine monohydrate, any time of day, every day. Expect 1–2 kg of water weight at first.</p></div>
+      <div class="rule"><span class="k">Rate</span><span class="big">Slow wins</span><p>Lose 0.5–1% of body weight a week to keep muscle. Gain 0.25–0.5% a week when building, since faster gains are mostly fat.</p></div>
+    </div>
+    <div class="panel">
+      <h3>Sample day: 185 lb lifter at about 2,850 kcal</h3>
+      <div class="tbl" style="border:0"><table style="min-width:480px">
+        <thead><tr><th>Meal</th><th>Food</th><th>Protein</th></tr></thead>
+        <tbody>
+          <tr><td>Breakfast</td><td>4 eggs, 2 slices toast, banana</td><td class="n">30 g</td></tr>
+          <tr><td>Lunch</td><td>8 oz chicken, 1.5 cups rice, vegetables, olive oil</td><td class="n">55 g</td></tr>
+          <tr><td>Snack</td><td>Greek yogurt (1 cup), granola, berries</td><td class="n">25 g</td></tr>
+          <tr><td>Dinner</td><td>8 oz lean beef or salmon, potatoes, salad</td><td class="n">50 g</td></tr>
+          <tr><td>Evening</td><td>Protein shake with milk, peanut butter</td><td class="n">35 g</td></tr>
+        </tbody>
+      </table></div>
+      <p class="note">About 195 g of protein, which is 2.3 g/kg at 185 lb. Swap foods freely as long as protein and calories stay close.</p>
+    </div>
+  </section>
+
+  <!-- ============ SAFETY ============ -->
+  <section id="safety">
+    <span class="sys">07 · Safety</span>
+    <h2>Train hard, stay healthy</h2>
+    <ul class="plain">
+      <li><b>Soreness is fine, sharp pain isn't.</b> Stop an exercise that gives joint pain or sharp pain, and swap it for a variation that doesn't hurt.</li>
+      <li><b>Warm up.</b> Five minutes of easy cardio, then 2–3 lighter sets of your first exercise before your working sets.</li>
+      <li><b>Learn the big lifts light.</b> Spend your first few weeks of squats, deadlifts and presses well short of failure. Film a set from the side to check form.</li>
+      <li><b>Cardio still counts.</b> Health guidelines call for at least 150 minutes of moderate cardio a week plus strength training twice a week.</li>
+      <li><b>Don't crash diet.</b> Very low calories cost muscle, energy and mood. Most men shouldn't go below about 1,500 kcal and most women below about 1,200 without medical supervision.</li>
+    </ul>
+    <div class="warn">This guide is general education, not medical advice. If you have a heart condition, diabetes, an injury, an eating disorder history, are pregnant, or take medication that affects weight, check with a doctor or registered dietitian before changing your diet or training.</div>
+  </section>
+
+  <!-- ============ SOURCES ============ -->
+  <section id="sources">
+    <span class="sys">08 · Sources</span>
+    <h2>Research behind this guide</h2>
+    <ol class="src">
+      <li>Schoenfeld, Ogborn & Krieger (2017). Dose-response between weekly training volume and muscle growth. <a href="https://link.springer.com/10.1007/s40279-017-0762-7" target="_blank" rel="noopener">Sports Medicine</a></li>
+      <li>Pelland et al. (2024 preprint). Meta-regressions on weekly volume and frequency for hypertrophy and strength. <a href="https://sportrxiv.org/index.php/server/preprint/view/460" target="_blank" rel="noopener">SportRxiv</a></li>
+      <li>Lopez et al. (2021). Load effects on hypertrophy and strength: network meta-analysis. <a href="https://pubmed.ncbi.nlm.nih.gov/33433148/" target="_blank" rel="noopener">PubMed</a></li>
+      <li>Schoenfeld et al. (2017). Low- vs high-load training and muscle growth. <a href="https://pubmed.ncbi.nlm.nih.gov/28834797/" target="_blank" rel="noopener">PubMed</a></li>
+      <li>Refalo et al. (2023). Proximity to failure and hypertrophy: systematic review and meta-analysis. <a href="https://pubmed.ncbi.nlm.nih.gov/36334240/" target="_blank" rel="noopener">PubMed</a></li>
+      <li>Kassiano et al. (2023). Range of motion and hypertrophy: systematic review. <a href="https://pubmed.ncbi.nlm.nih.gov/36662126/" target="_blank" rel="noopener">PubMed</a></li>
+      <li>Maeo et al. (2023). Overhead vs neutral-arm triceps extensions. <a href="https://pubmed.ncbi.nlm.nih.gov/35819335/" target="_blank" rel="noopener">PubMed</a></li>
+      <li>Maeo et al. (2021). Seated vs prone leg curls for hamstring growth. <a href="https://pubmed.ncbi.nlm.nih.gov/33009197/" target="_blank" rel="noopener">PubMed</a></li>
+      <li>Plotkin et al. (2023). Hip thrust vs back squat for glute growth. <a href="https://www.frontiersin.org/journals/physiology/articles/10.3389/fphys.2023.1279170/full" target="_blank" rel="noopener">Frontiers in Physiology</a></li>
+      <li>Pedrosa et al. (2022). Lengthened partial leg extensions and quadriceps growth. <a href="https://researchgate.net/profile/Gustavo-Pedrosa/publication/351538891_Partial_range_of_motion_training_elicits_favorable_improvements_in_muscular_adaptations_when_carried_out_at_long_muscle_lengths/links/61f1e6bbc5e3103375c2e9f9/Partial-range-of-motion-training-elicits-favorable-improvements-in-muscular-adaptations-when-carried-out-at-long-muscle-lengths.pdf" target="_blank" rel="noopener">European Journal of Sport Science</a></li>
+      <li>Kassiano et al. (2022). Lengthened partial calf raises and gastrocnemius growth. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12869050" target="_blank" rel="noopener">Review citing the study</a></li>
+      <li>Preacher vs incline curls: regional biceps growth (2025). <a href="https://pubmed.ncbi.nlm.nih.gov/39809454/" target="_blank" rel="noopener">International Journal of Sports Medicine</a></li>
+      <li>Larsen et al. (2025). Dumbbell vs cable lateral raises. <a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12277279/" target="_blank" rel="noopener">Frontiers in Physiology</a></li>
+      <li>Bench angle and chest activation. <a href="https://pubmed.ncbi.nlm.nih.gov/25799093/" target="_blank" rel="noopener">PubMed</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7449336" target="_blank" rel="noopener">PMC</a></li>
+      <li>Lat pulldown vs row: muscles worked. <a href="https://www.strengthlog.com/lat-pulldown-vs-rows-differences-in-muscles-worked/" target="_blank" rel="noopener">StrengthLog</a></li>
+      <li>Morton et al. (2018). Protein supplementation and gains from training: meta-analysis. <a href="https://pubmed.ncbi.nlm.nih.gov/28698222/" target="_blank" rel="noopener">PubMed</a></li>
+      <li>Nunes et al. (2022). Protein intake and muscle mass in healthy adults. <a href="https://pubmed.ncbi.nlm.nih.gov/35187864/" target="_blank" rel="noopener">PubMed</a></li>
+      <li>Frankenfield et al. (2003) and (2013). Accuracy of resting metabolic rate equations. <a href="https://pubmed.ncbi.nlm.nih.gov/12963943/" target="_blank" rel="noopener">2003</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/23631843/" target="_blank" rel="noopener">2013</a></li>
+      <li>Black et al. (1996). Energy expenditure from 574 doubly labelled water measurements. <a href="https://pubmed.ncbi.nlm.nih.gov/8641250/" target="_blank" rel="noopener">PubMed</a></li>
+      <li>Helms et al. (2014). Evidence-based recommendations for natural bodybuilding. <a href="https://jissn.biomedcentral.com/track/pdf/10.1186/1550-2783-11-20" target="_blank" rel="noopener">JISSN</a></li>
+      <li>Iraki et al. (2019). Nutrition recommendations for bodybuilders in the off-season. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6680710" target="_blank" rel="noopener">Sports</a> · Surplus size trial (2023): <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10620361/" target="_blank" rel="noopener">PMC</a></li>
+      <li>Kreider et al. (2017). ISSN position stand on creatine. <a href="https://jissn.biomedcentral.com/articles/10.1186/s12970-017-0173-z" target="_blank" rel="noopener">JISSN</a></li>
+      <li>WHO physical activity guidelines. <a href="https://www.who.int/news-room/fact-sheets/detail/physical-activity" target="_blank" rel="noopener">WHO</a></li>
+    </ol>
+    <p class="note">Some findings come from single, small studies of untrained people over 8–12 weeks. They're marked as such in each muscle's notes. The core rules (volume, effort, protein, rate of loss) rest on meta-analyses and are the most reliable.</p>
+  </section>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function fmt(n) { return Math.round(n).toLocaleString("en-US"); }
+
+  /* ---------- calorie model ---------- */
+  function calc(o) {
+    var kg = o.lb * 0.45359237, cm = (o.ft * 12 + o.inch) * 2.54, m = cm / 100;
+    var bmr = 10 * kg + 6.25 * cm - 5 * o.age + (o.sex === "m" ? 5 : -161);
+    var tdee = bmr * o.act, bmi = kg / (m * m);
+    var kcal = tdee, rateLb = 0, note = "";
+    if (o.goal === "cut") {
+      var pct = bmi >= 30 ? 0.01 : 0.0075;
+      rateLb = -o.lb * pct;
+      var deficit = Math.min(-rateLb * 3500 / 7, tdee * 0.25);
+      kcal = tdee - deficit;
+      var floor = o.sex === "m" ? 1500 : 1200;
+      if (kcal < floor) { kcal = floor; note = "Raised to a safe minimum of " + fmt(floor) + " kcal. Lose more slowly or move more instead of eating less."; }
+      rateLb = -(tdee - kcal) * 7 / 3500;
+    } else if (o.goal === "bulk") {
+      var sur = { "new": 0.10, mid: 0.075, adv: 0.05 }[o.exp];
+      kcal = tdee * (1 + sur);
+      rateLb = o.lb * { "new": 0.005, mid: 0.0035, adv: 0.0025 }[o.exp];
+    }
+    var refKg = bmi >= 30 ? 25 * m * m : kg;
+    var pLo = 1.6 * refKg, pHi = 2.2 * refKg, p = o.goal === "cut" ? 2.0 * refKg : 1.8 * refKg;
+    var f = Math.max(0.6 * kg, kcal * 0.25 / 9);
+    var c = Math.max(0, (kcal - p * 4 - f * 9) / 4);
+    return { bmr: bmr, tdee: tdee, kcal: kcal, rateLb: rateLb, p: p, pLo: pLo, pHi: pHi, f: f, c: c, bmi: bmi, note: note };
+  }
+
+  var state = { sex: "m", goal: "bulk", exp: "new" };
+  function read() {
+    return { sex: state.sex, goal: state.goal, exp: state.exp,
+      age: Math.min(90, Math.max(14, +$("age").value || 25)),
+      ft: Math.min(7, Math.max(4, +$("ft").value || 5)), inch: Math.min(11, Math.max(0, +$("in").value || 0)),
+      lb: Math.min(500, Math.max(80, +$("lb").value || 160)), act: +$("act").value };
+  }
+  function update() {
+    var o = read(), r = calc(o);
+    $("o-kcal").textContent = fmt(r.kcal);
+    $("o-kcal-s").textContent = o.goal === "cut" ? "kcal/day, " + fmt(r.tdee - r.kcal) + " under maintenance" : o.goal === "bulk" ? "kcal/day, " + fmt(r.kcal - r.tdee) + " over maintenance" : "kcal/day at maintenance: lose fat and gain muscle slowly";
+    $("o-tdee").textContent = fmt(r.tdee); $("o-bmr").textContent = fmt(r.bmr);
+    $("o-rate").textContent = (r.rateLb > 0 ? "+" : "") + (Math.abs(r.rateLb) < 0.05 ? "0" : r.rateLb.toFixed(1));
+    $("o-rate-s").textContent = o.goal === "maint" ? "scale stays about flat" : "lb per week (" + (Math.abs(r.rateLb) / o.lb * 100).toFixed(2) + "% of body weight)";
+    $("o-p").textContent = fmt(r.p) + " g"; $("o-p-s").textContent = "range " + fmt(r.pLo) + "–" + fmt(r.pHi) + " g";
+    $("o-f").textContent = fmt(r.f) + " g"; $("o-c").textContent = fmt(r.c) + " g";
+    var tot = r.p * 4 + r.f * 9 + r.c * 4;
+    $("mb-p").style.width = (r.p * 4 / tot * 100) + "%"; $("mb-f").style.width = (r.f * 9 / tot * 100) + "%"; $("mb-c").style.width = (r.c * 4 / tot * 100) + "%";
+    $("exp-field").hidden = o.goal !== "bulk";
+    var bmiTxt = "BMI " + r.bmi.toFixed(1) + ". ";
+    $("o-note").textContent = bmiTxt + (r.note || (r.bmi >= 30 ? "Protein is based on the weight you'd have at a BMI of 25, since extra fat doesn't need extra protein." : "Start here, weigh in daily, and adjust after two weeks."));
+  }
+  function seg(id, key) {
+    $(id).addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      state[key] = b.dataset.v;
+      $(id).querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      update();
+    });
+  }
+  seg("sex", "sex"); seg("goal", "goal"); seg("exp", "exp");
+  ["age", "ft", "in", "lb", "act"].forEach(function (id) { $(id).addEventListener("input", update); });
+  var PRE = { small: [5, 6, 140], mid: [5, 11, 185], big: [6, 3, 230] };
+  document.querySelectorAll("[data-preset]").forEach(function (b) {
+    b.addEventListener("click", function () { var p = PRE[b.dataset.preset]; $("ft").value = p[0]; $("in").value = p[1]; $("lb").value = p[2]; update(); });
+  });
+  update();
+
+  /* ---------- body size table ---------- */
+  var SIZES = [[5, 2, 120], [5, 4, 130], [5, 6, 140], [5, 8, 155], [5, 9, 170], [5, 11, 185], [6, 0, 200], [6, 1, 215], [6, 3, 230], [6, 4, 260]];
+  $("size-rows").innerHTML = SIZES.map(function (s) {
+    var base = { sex: "m", age: 25, ft: s[0], inch: s[1], lb: s[2], act: 1.55, exp: "new" };
+    var mt = calc(Object.assign({}, base, { goal: "maint" })), ct = calc(Object.assign({}, base, { goal: "cut" })), bt = calc(Object.assign({}, base, { goal: "bulk" }));
+    return "<tr><td><b>" + s[2] + " lb</b> · " + s[0] + "'" + s[1] + '"</td><td class="n">' + fmt(mt.kcal) + '</td><td class="n">' + fmt(ct.kcal) + ' <span class="muted">(' + ct.rateLb.toFixed(1) + ' lb/wk)</span></td><td class="n">' + fmt(bt.kcal) + ' <span class="muted">(+' + bt.rateLb.toFixed(1) + ' lb/wk)</span></td><td class="n">' + fmt(mt.pLo) + "–" + fmt(mt.pHi) + " g</td></tr>";
+  }).join("");
+
+  /* ---------- muscles ---------- */
+  var M = [
+    { tag: "CHEST", name: "Chest", sub: "Pectoralis major (upper and lower) · pectoralis minor",
+      job: "Pushes the arm forward and pulls it across the body. The upper (clavicular) part works hardest when pressing upward on an incline.",
+      picks: [["Dumbbell or barbell bench press", "Heaviest chest loading. Dumbbells allow a deeper stretch at the bottom."],
+        ["Incline press at 30–45°", "Shifts more work to the upper chest. Above about 45° the front delts take over."],
+        ["Machine chest press", "Stable, easy to push close to failure safely. Great second exercise."],
+        ["Cable or dumbbell fly", "Loads the chest at a deep stretch with little triceps help."],
+        ["Dips (lean forward)", "Big stretch on the lower chest. Skip if your shoulders complain."]],
+      home: "Push-ups with hands on handles or books for extra depth. Feet-elevated push-ups for upper chest. Add a backpack for load.",
+      ev: "EMG studies show the upper chest is more active at a 30–45° incline, though flat pressing already trains both regions well. Do one flat and one incline exercise each week.",
+      cue: "Shoulder blades squeezed back and down, lower under control to a deep stretch, then press." },
+    { tag: "BACK", name: "Lats", sub: "Latissimus dorsi · teres major",
+      job: "Pulls the arm down and back toward the hip. The biggest muscle in the upper body and the source of a wide, V-shaped back.",
+      picks: [["Lat pulldown", "Easy to load and progress, any grip width works about equally."],
+        ["Pull-ups or chin-ups", "Bodyweight version of the pulldown. Use bands or the assisted machine until you can do 6+."],
+        ["Chest-supported or single-arm row", "Rows with elbows close to the body pull through the lats; support removes lower-back fatigue."],
+        ["Single-arm cable row or pulldown", "Lets the arm reach further forward or up for a bigger stretch."],
+        ["Straight-arm pulldown", "Isolates the lats without the biceps. Good finisher."]],
+      home: "Doorframe pull-up bar, inverted rows under a sturdy table, one-arm dumbbell rows, band pulldowns.",
+      ev: "Pulldowns and rows both produce high lat activity relative to the biceps. No long-term study shows a clear winner for lat growth, so use both a vertical pull and a horizontal row.",
+      cue: "Start each rep from a full hang or full reach, pull your elbows toward your back pockets." },
+    { tag: "BACK", name: "Upper back and traps", sub: "Trapezius · rhomboids · rear delts",
+      job: "Pulls the shoulder blades back and together (mid traps, rhomboids) and shrugs them up (upper traps). Key for posture and shoulder health.",
+      picks: [["Wide-grip row (elbows out)", "Seated cable or chest-supported. Rows hit the mid traps and rhomboids more than pulldowns do."],
+        ["Face pull", "Rear delts, mid traps and rotator cuff in one movement."],
+        ["Dumbbell or barbell shrug", "Upper traps. Pause one second at the top."],
+        ["Rack pull or deadlift", "Heavy loading for the whole back, also builds grip."]],
+      home: "Band face pulls, prone Y-T-W raises on the floor, heavy dumbbell shrugs, backpack rows.",
+      ev: "Seated rows activate the middle traps and rhomboids more than pulldowns. A row variation in every program covers this muscle group.",
+      cue: "Lead with the elbows, squeeze the shoulder blades together, don't jerk the torso." },
+    { tag: "SHOULDERS", name: "Shoulders", sub: "Front, side and rear deltoids",
+      job: "Front delts raise the arm forward, side delts raise it out to the side, rear delts pull it back. Side delts give shoulder width.",
+      picks: [["Lateral raise (dumbbell or cable)", "The main side-delt builder. Higher reps (12–25) work well."],
+        ["Overhead press (seated dumbbell or barbell)", "Front delts and triceps. Most people get plenty of front-delt work from bench pressing too."],
+        ["Reverse fly or rear-delt machine", "Rear delts, which most programs under-train."],
+        ["Face pull", "Rear delts plus shoulder health."],
+        ["Upright row to chest height", "Side delts and traps. Use a wide grip and stop at the chest."]],
+      home: "Dumbbell or band lateral raises, pike push-ups, bent-over reverse flies with water bottles.",
+      ev: "A 2025 study had each lifter train one arm with dumbbells and the other with cables. Both grew the side delts equally, so pick whichever you can progress.",
+      cue: "On lateral raises, lead with the elbows, raise to shoulder height, lower slowly." },
+    { tag: "ARMS", name: "Biceps", sub: "Biceps brachii · brachialis · brachioradialis",
+      job: "Bends the elbow and turns the palm up. The brachialis (under the biceps) and brachioradialis (forearm) also bend the elbow.",
+      picks: [["Incline dumbbell curl", "Arm behind the body stretches the biceps. Grew the upper biceps more in a 2025 trial."],
+        ["Preacher curl", "Hardest at the bottom of the rep. Grew the lower biceps more in the same trial."],
+        ["Cable curl facing away", "Constant tension with the arm behind you."],
+        ["Hammer curl", "Neutral grip trains the brachialis and forearm. Adds arm thickness."],
+        ["Chin-ups", "Biceps plus lats. A heavy compound option."]],
+      home: "Dumbbell, band or backpack curls. Towel curls with a partner resisting.",
+      ev: "Incline and preacher curls grew different parts of the biceps (single study, untrained women). Doing both covers the whole muscle.",
+      cue: "Elbows stay still, full stretch at the bottom, don't swing." },
+    { tag: "ARMS", name: "Triceps", sub: "Long, lateral and medial heads",
+      job: "Straightens the elbow. The long head also crosses the shoulder, so it's stretched most when the arm is overhead. Triceps make up about two-thirds of upper-arm size.",
+      picks: [["Overhead cable or dumbbell extension", "Stretches the long head. Grew the triceps more than pushdowns in a 12-week study."],
+        ["Skull crusher (EZ bar or dumbbells)", "Lower the bar behind the head for more stretch."],
+        ["Cable pushdown", "Easy to load heavy and go close to failure."],
+        ["Close-grip bench press or dips", "Heavy compound triceps work alongside chest."]],
+      home: "Close-grip and diamond push-ups, bench dips, overhead dumbbell or band extensions.",
+      ev: "Maeo et al.: overhead extensions grew the whole triceps about 40% more than the neutral-arm version (single study, untrained adults). Keep one overhead exercise in every week.",
+      cue: "Keep elbows pointed forward, lower until you feel a deep stretch, lock out fully." },
+    { tag: "LEGS", name: "Quads", sub: "Vastus lateralis, medialis, intermedius · rectus femoris",
+      job: "Straightens the knee. The rectus femoris also lifts the thigh, so it's partly skipped by squats and needs leg extensions.",
+      picks: [["Squat (back, front, hack or pendulum)", "The king of leg builders. Go as deep as you can with good form."],
+        ["Leg press", "Heavy quad loading with less balance and back demand."],
+        ["Bulgarian split squat", "One leg at a time, huge stretch, little equipment."],
+        ["Leg extension", "The only exercise that fully trains the rectus femoris."],
+        ["Walking lunge or step-up", "Quads and glutes together; good for balance."]],
+      home: "Bulgarian split squats, goblet squats, step-ups, sissy squats, wall sits for burnout.",
+      ev: "Leg extensions done in the bottom (stretched) part of the range grew the quads more than full-range reps in one study. Focus on the deep part of each rep.",
+      cue: "Knees travel forward over the toes, chest up, control the descent." },
+    { tag: "LEGS", name: "Hamstrings", sub: "Biceps femoris · semitendinosus · semimembranosus",
+      job: "Bends the knee and extends the hip. Most of the hamstring crosses both joints, so it needs both a curl and a hip hinge.",
+      picks: [["Seated leg curl", "Hips bent stretch the hamstrings. 14% growth vs 9% for lying curls in a 12-week study."],
+        ["Romanian deadlift", "Hip hinge with a big stretch. Builds hamstrings and glutes."],
+        ["Lying leg curl", "Still good; use if there's no seated machine."],
+        ["Nordic curl", "Bodyweight, very hard, protective against hamstring strains."],
+        ["Good morning or back extension", "Hip-hinge alternatives."]],
+      home: "Single-leg Romanian deadlifts, sliding leg curls on a towel, Nordic curls with feet under a couch.",
+      ev: "Maeo et al. (2021): seated curls beat lying curls for growth in the two-joint hamstrings. Train one curl and one hinge each week.",
+      cue: "On RDLs, push the hips back with a flat back until you feel a strong stretch, usually around mid-shin." },
+    { tag: "LEGS", name: "Glutes", sub: "Gluteus maximus, medius and minimus",
+      job: "Extends the hip (stand up, sprint, jump) and moves the leg out to the side. The biggest muscle in the body.",
+      picks: [["Hip thrust", "Hardest at the top, easy to load heavy, low skill."],
+        ["Deep squat", "Grew the glutes about as much as hip thrusts, and builds quads too."],
+        ["Bulgarian split squat or lunge", "Lean slightly forward for more glute."],
+        ["Romanian deadlift", "Glutes and hamstrings at long length."],
+        ["Hip abduction machine or cable", "Glute medius for the upper, outer glute."]],
+      home: "Single-leg hip thrusts off the couch, glute bridges with a backpack, Bulgarian split squats, band side walks.",
+      ev: "Plotkin et al. (2023): 9 weeks of hip thrusts or squats produced similar glute growth, while squats also built more quad and adductor muscle.",
+      cue: "Drive through the heels, squeeze the glutes at the top without arching the lower back." },
+    { tag: "LEGS", name: "Calves", sub: "Gastrocnemius · soleus",
+      job: "Points the foot. The gastrocnemius is trained with straight knees, the soleus with bent knees.",
+      picks: [["Standing or leg-press calf raise", "Straight knee for the gastrocnemius. Pause 2 seconds in the deep stretch."],
+        ["Seated calf raise", "Bent knee for the soleus."],
+        ["Lengthened partials", "Reps in the bottom half only, once full reps get hard."]],
+      home: "Single-leg calf raises off a stair, holding a dumbbell or backpack.",
+      ev: "Kassiano et al. (2022): calf raises done only in the stretched half of the range grew the gastrocnemius about twice as much as full-range reps.",
+      cue: "Drop all the way down, pause, then rise. No bouncing." },
+    { tag: "CORE", name: "Abs and core", sub: "Rectus abdominis · obliques · transverse abdominis",
+      job: "Bends and twists the spine and resists unwanted movement. Visible abs depend mostly on body fat, not ab training.",
+      picks: [["Cable crunch", "Easy to load and progress like any muscle."],
+        ["Hanging knee or leg raise", "Lower abs and hip flexors, plus grip."],
+        ["Ab wheel rollout", "Hard anti-extension work for the whole front of the core."],
+        ["Pallof press or side plank", "Obliques and anti-rotation strength."]],
+      home: "Crunches with a weight, lying leg raises, ab wheel, side planks, dead bugs.",
+      ev: "Squats and deadlifts work the core, but direct ab work still builds the six-pack muscle. Most men need roughly 10–12% body fat and most women 18–20% to see abs.",
+      cue: "Round the spine on crunches, exhale hard as you squeeze." },
+    { tag: "ARMS", name: "Forearms and grip", sub: "Wrist flexors and extensors · brachioradialis",
+      job: "Grips, bends and straightens the wrist. Strong grip helps every pulling exercise.",
+      picks: [["Farmer's carry", "Heavy dumbbells, walk 30–40 m. Grip, traps and core."],
+        ["Wrist curl and reverse wrist curl", "Direct forearm size."],
+        ["Reverse curl or hammer curl", "Brachioradialis, the big forearm muscle near the elbow."],
+        ["Dead hang", "Hang from a bar for time. Also good for the shoulders."]],
+      home: "Towel hangs, holding heavy bags, rice-bucket grip work.",
+      ev: "Heavy pulling without straps already trains grip. Add direct work if your grip fails before your back does.",
+      cue: "Use full wrist range on curls; squeeze hard on carries." }
+  ];
+  $("muscle-list").innerHTML = M.map(function (m, i) {
+    return '<details class="muscle"' + (i === 0 ? " open" : "") + '><summary><span class="tag">' + esc(m.tag) + "</span><h3>" + esc(m.name) + '<span class="sub">' + esc(m.sub) + "</span></h3></summary>" +
+      '<div class="mbody"><p class="muted">' + esc(m.job) + "</p>" +
+      '<ol class="picks">' + m.picks.map(function (p, j) { return '<li><span class="rk">' + (j + 1) + "</span><div><b>" + esc(p[0]) + '</b><span class="why">' + esc(p[1]) + "</span></div></li>"; }).join("") + "</ol>" +
+      '<div class="ev"><span class="label">What the research says</span>' + esc(m.ev) + "</div>" +
+      '<div class="two"><div class="mini"><span class="label">No gym</span>' + esc(m.home) + '</div><div class="mini"><span class="label">Form cue</span>' + esc(m.cue) + "</div></div></div></details>";
+  }).join("");
+
+  /* ---------- programs ---------- */
+  var PROGS = [
+    { id: "fb", name: "Full body · 3 days", desc: "Best for beginners and busy weeks. Alternate A and B on Monday, Wednesday and Friday, so each muscle gets trained 1.5 times a week, and about 9–12 sets each over two weeks.", days: [
+      ["Day A", [["Squat", "3 × 6–8"], ["Bench press", "3 × 6–8"], ["Lat pulldown", "3 × 8–12"], ["Romanian deadlift", "2 × 8–10"], ["Lateral raise", "3 × 12–20"], ["Incline dumbbell curl", "2 × 10–15"]]],
+      ["Day B", [["Leg press or Bulgarian split squat", "3 × 8–12"], ["Overhead press", "3 × 6–8"], ["Chest-supported row", "3 × 8–12"], ["Seated leg curl", "3 × 10–15"], ["Overhead triceps extension", "2 × 10–15"], ["Standing calf raise", "3 × 10–15"]]]] },
+    { id: "ul", name: "Upper / lower · 4 days", desc: "The best all-round split for most people after the first few months. Monday upper, Tuesday lower, Thursday upper, Friday lower. Every muscle twice a week, about 10–14 sets each.", days: [
+      ["Upper 1", [["Bench press", "3 × 6–8"], ["Lat pulldown", "3 × 8–12"], ["Incline dumbbell press", "3 × 8–12"], ["Seated cable row", "3 × 10–12"], ["Lateral raise", "3 × 12–20"], ["Overhead triceps extension", "3 × 10–15"]]],
+      ["Lower 1", [["Squat", "3 × 6–8"], ["Romanian deadlift", "3 × 8–10"], ["Leg extension", "3 × 10–15"], ["Seated leg curl", "3 × 10–15"], ["Standing calf raise", "3 × 10–15"], ["Cable crunch", "3 × 10–15"]]],
+      ["Upper 2", [["Overhead press", "3 × 6–8"], ["Pull-ups or chin-ups", "3 × 6–10"], ["Machine chest press", "3 × 8–12"], ["Chest-supported row", "3 × 8–12"], ["Incline dumbbell curl", "3 × 10–15"], ["Face pull", "3 × 12–20"]]],
+      ["Lower 2", [["Hip thrust", "3 × 8–12"], ["Leg press", "3 × 10–12"], ["Bulgarian split squat", "2 × 8–12"], ["Lying leg curl", "3 × 10–15"], ["Seated calf raise", "3 × 12–20"], ["Hanging leg raise", "3 × 10–15"]]]] },
+    { id: "ppl", name: "Push / pull / legs · 6 days", desc: "For experienced lifters who like training often. Run it twice through the week (6 days) for about 12–18 sets per muscle. Drop to 3 days if recovery suffers.", days: [
+      ["Push", [["Bench press", "3 × 6–8"], ["Overhead press", "3 × 6–10"], ["Incline dumbbell press", "3 × 8–12"], ["Cable fly", "2 × 12–15"], ["Lateral raise", "3 × 12–20"], ["Overhead triceps extension", "3 × 10–15"]]],
+      ["Pull", [["Pull-ups", "3 × 6–10"], ["Barbell or chest-supported row", "3 × 8–10"], ["Lat pulldown", "3 × 10–12"], ["Face pull", "3 × 15–20"], ["Incline dumbbell curl", "3 × 10–12"], ["Hammer curl", "2 × 10–15"]]],
+      ["Legs", [["Squat", "3 × 6–8"], ["Romanian deadlift", "3 × 8–10"], ["Leg press", "3 × 10–12"], ["Seated leg curl", "3 × 10–15"], ["Leg extension", "2 × 12–15"], ["Standing calf raise", "3 × 10–15"]]]] },
+    { id: "home", name: "Home · 3 days", desc: "Needs only a pair of adjustable dumbbells, a bench or sturdy chair, and ideally a doorframe pull-up bar. Push sets close to failure since loads are lighter.", days: [
+      ["Day A", [["Goblet squat", "3 × 10–15"], ["Push-ups on handles", "3 × to 1–2 short of failure"], ["One-arm dumbbell row", "3 × 8–12"], ["Single-leg RDL", "3 × 8–12"], ["Lateral raise", "3 × 15–20"], ["Dumbbell curl", "2 × 10–15"]]],
+      ["Day B", [["Bulgarian split squat", "3 × 8–12"], ["Seated dumbbell press", "3 × 8–12"], ["Pull-ups or inverted rows", "3 × 6–12"], ["Single-leg hip thrust", "3 × 10–15"], ["Overhead dumbbell extension", "3 × 10–15"], ["Single-leg calf raise", "3 × 12–20"]]]] }
+  ];
+  var cur = "fb";
+  function drawProg() {
+    $("prog-tabs").innerHTML = PROGS.map(function (p) { return '<button type="button" role="tab" data-p="' + p.id + '" aria-selected="' + (p.id === cur) + '">' + esc(p.name) + "</button>"; }).join("");
+    var p = PROGS.filter(function (x) { return x.id === cur; })[0];
+    $("prog-desc").textContent = p.desc;
+    $("prog-days").innerHTML = p.days.map(function (d) {
+      return '<div class="day"><h4>' + esc(d[0]) + "</h4><ol>" + d[1].map(function (e) { return "<li><span>" + esc(e[0]) + "</span><span>" + esc(e[1]) + "</span></li>"; }).join("") + "</ol></div>";
+    }).join("");
+  }
+  $("prog-tabs").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; cur = b.dataset.p; drawProg(); });
+  drawProg();
+})();
+</script>
