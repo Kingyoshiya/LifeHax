@@ -9,9 +9,10 @@ for its web link. Setup takes about 10 minutes, easiest on a computer. You only 
 3. Google Analytics is optional: turn it off to keep things simple. Click **Create project**.
 
 ## 2. Turn on sign-in
-1. In the left menu: **Build → Authentication → Get started**.
-2. Under **Sign-in method**, enable **Google** (pick your email as the support email, then **Save**).
-3. Click **Add new provider → Email/Password**, turn on the first switch, then **Save**.
+1. In the left menu: **Security → Authentication → Get started**.
+2. Under **Sign-in method**, click **Email/Password**, turn on the first switch, then **Save**.
+   LifeHax uses usernames and passwords; behind the scenes each username becomes an internal
+   address like `jake123@users.lifehax.app` that nobody ever sees or receives mail at.
 
 ## 3. Create the database and lock it down
 1. Left menu: **Build → Firestore Database → Create database**.
@@ -40,7 +41,13 @@ for its web link. Setup takes about 10 minutes, easiest on a computer. You only 
 2. Add `<your-github-username>.github.io` (no `https://`, no path).
 
 ## 7. Share it
-Send your friends the link. They tap **Continue with Google** or create an account with any email.
+Send your friends the link. They tap **Create account** and pick a username and password.
+
+### Someone forgot their password
+There's no email reset with usernames. In Firebase: **Authentication → Users**, find
+`theirname@users.lifehax.app`, open the ⋮ menu and **Delete account**. They can then sign up again with the
+same username (their old progress is not carried over). Signed-in users can change their own password
+under **Status → Account**.
 On a phone they can use **Add to Home Screen** so it opens like an app.
 
 ### Optional: only let your friends in

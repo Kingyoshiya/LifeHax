@@ -1,12 +1,11 @@
-// Firebase web settings for the hosted app.
+// Firebase web settings for the hosted LifeHax app.
 // These values are not secret: Firebase web apps always ship them to the browser.
-// What keeps each person's data private is firestore.rules.
-// Replace every PASTE_... value with the ones from Firebase (see SETUP.md, step 4).
+// What keeps each person's data private is firestore.rules (published in the Firebase console).
 export default {
-  apiKey: "PASTE_API_KEY",
-  authDomain: "PASTE_PROJECT_ID.firebaseapp.com",
-  projectId: "PASTE_PROJECT_ID",
-  storageBucket: "PASTE_PROJECT_ID.appspot.com",
-  messagingSenderId: "PASTE_SENDER_ID",
-  appId: "PASTE_APP_ID"
+  apiKey: "AIzaSyC58KjAoya_ZcZqrflJZELKb2viEyK90ZU",
+  authDomain: "lifehax-16482.firebaseapp.com",
+  projectId: "lifehax-16482",
+  storageBucket: "lifehax-16482.firebasestorage.app",
+  messagingSenderId: "46732544003",
+  appId: "1:46732544003:web:8ed999046ca1306ad02636"
 };
