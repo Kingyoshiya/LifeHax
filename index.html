@@ -275,6 +275,13 @@ textarea { min-height: 110px; resize: vertical; }
 
 .rule { display: flex; flex-direction: column; gap: 2px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 .rule:last-child { border-bottom: 0; padding-bottom: 0; }
+.goalrow { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 12px; align-items: center; }
+.goalrow > div:not(.gbar) { display: flex; flex-direction: column; }
+.gbar { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.focuslist { display: flex; flex-direction: column; gap: 8px; }
+.focuslist div { display: flex; flex-direction: column; gap: 2px; border-left: 2px solid var(--ember); padding-left: 10px; }
+.focustag { font-family: var(--mono); font-size: 0.55rem; font-weight: 700; letter-spacing: 0.08em; color: var(--ember-hi); border: 1px solid var(--ember); border-radius: 3px; padding: 1px 4px; vertical-align: 2px; }
+.bodyform input[type="date"] { color-scheme: dark; }
 .ws { gap: 14px; }
 .setbadge { align-self: flex-start; font-family: var(--mono); font-weight: 700; font-size: 0.8rem; letter-spacing: 0.06em; padding: 4px 10px; border-radius: 6px; background: var(--ember); color: #fff; }
 .setbadge.warm { background: transparent; border: 1px dashed var(--gold); color: var(--gold); }
@@ -1360,7 +1367,57 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     if (has("bar")) B.push(["Hanging knee raise", "3 × 8–15", BW]);
     return [["Day A", A.filter(Boolean)], ["Day B", B.filter(Boolean)]];
   }
+  /* ---------- body goals: physique focus areas ---------- */
+  // Each focus: label, what it takes, and a finisher exercise for gym or home (null = no extra exercise).
+  var FOCUS = [
+    ["waist", "Slimmer waist", "The waist slims through fat loss, not ab exercises. Lose 0.5–1% of body weight a week and build your back and side delts so your waist looks smaller next to them.", function () { return null; }],
+    ["backwide", "Bigger, wider back", "Width comes from the lats. You get an extra lat exercise each workout; pull from a full stretch.",
+      function (home, has) { return !home ? ["Lat pulldown", "2 × 10–15"] : has("bar") ? ["Pull-ups", "2 × 4–10", { bw: true }] : has("bands") ? ["Band pulldown (band anchored high)", "2 × 12–20"] : null; }],
+    ["backdef", "More defined back", "Detail comes from the mid traps, rear delts and low body fat. You get face pulls or rows, plus a calorie target that trims fat.",
+      function (home, has) { return !home ? ["Face pull", "2 × 15–20"] : has("bands") ? ["Band row", "2 × 15–20"] : has("db") ? ["Dumbbell reverse fly", "2 × 12–20"] : null; }],
+    ["abs", "More visible abs", "Abs show at roughly 10–12% body fat for men and 18–20% for women, so diet does most of the work. Direct ab training twice a week makes them stand out more.",
+      function (home, has) { return !home ? ["Cable crunch", "2 × 10–15"] : has("abwheel") ? ["Ab wheel rollout", "2 × 6–12", { bw: true }] : ["Lying leg raise", "2 × 10–20", { bw: true }]; }],
+    ["arms", "Bigger arms", "Triceps are two-thirds of upper-arm size. You get extra overhead triceps and curl work.",
+      function (home, has, i) { if (i % 2 === 0) return !home ? ["Overhead triceps extension", "2 × 10–15"] : has("db") ? ["Overhead dumbbell extension", "2 × 10–15"] : has("bands") ? ["Band overhead extension", "2 × 12–20"] : ["Close-grip push-ups", "2 × 8–15", { bw: true }];
+        return !home ? ["Incline dumbbell curl", "2 × 10–15"] : has("db") ? ["Dumbbell curl", "2 × 10–15"] : has("bands") ? ["Band curl", "2 × 12–20"] : null; }],
+    ["chest", "Bigger chest", "Extra chest volume with a deep stretch.",
+      function (home, has) { return !home ? ["Cable fly", "2 × 12–15"] : has("db") && has("bench") ? ["Dumbbell fly", "2 × 12–15"] : ["Push-ups", "2 × 8–20", { bw: true }]; }],
+    ["shoulders", "Broader shoulders", "Shoulder width is the side delts. Lateral raises, high reps, most days.",
+      function (home, has) { return !home ? ["Lateral raise", "3 × 12–20"] : has("db") ? ["Dumbbell lateral raise", "3 × 12–20"] : has("bands") ? ["Band lateral raise", "3 × 15–25"] : null; }],
+    ["glutes", "Bigger glutes", "Extra hip thrusts or bridges on top of your squats.",
+      function (home, has) { return !home ? ["Hip thrust", "2 × 8–12"] : has("db") && has("bench") ? ["Dumbbell hip thrust", "2 × 8–12"] : ["Single-leg hip thrust off a couch", "2 × 10–15", { bw: true }]; }],
+    ["legs", "Bigger legs", "Extra quad work, including the leg extension that squats can't replace.",
+      function (home, has) { return !home ? ["Leg extension", "2 × 12–15"] : has("bench") ? ["Bulgarian split squat", "2 × 10–15", { bw: true }] : ["Reverse lunge", "2 × 10–15", { bw: true }]; }],
+    ["calves", "Bigger calves", "Calves need frequent, slow, deep-stretch reps.",
+      function (home, has) { return !home ? ["Standing calf raise", "2 × 10–15"] : has("step") ? ["Single-leg calf raise off a step", "2 × 12–20", { bw: true }] : ["Single-leg calf raise on the floor, 2-second hold", "2 × 15–25", { bw: true }]; }],
+    ["toned", "Leaner, more toned overall", "\"Toned\" is muscle plus lower body fat. Keep lifting heavy-ish and eat in a small deficit with high protein.", function () { return null; }],
+    ["posture", "Better posture", "Strengthen the upper back and rear delts that pull your shoulders back.",
+      function (home, has) { return !home ? ["Face pull", "2 × 15–20"] : has("bands") ? ["Band pull-apart", "2 × 15–25"] : ["Prone Y-T-W raise", "2 × 8–12 each", { bw: true }]; }]
+  ];
+  function focusOf(id) { return FOCUS.filter(function (f) { return f[0] === id; })[0]; }
+  function bodyGoal() { return (data.profile && data.profile.bodyGoal) || null; }
+
   function progOf() {
+    var base = baseProg(), g = bodyGoal(), foci = g && Array.isArray(g.focus) ? g.focus : [];
+    if (!foci.length) return base;
+    var home = base.id === "home", eq = homeEq(), has = function (x) { return eq.indexOf(x) >= 0; };
+    var finishers = [];
+    foci.forEach(function (id) { var f = focusOf(id); if (!f) return; for (var i = 0; i < 2; i++) { var x = f[3](home, has, i); if (x) finishers.push(x.concat(x[2] ? [] : [{}]).slice(0, 3).map(function (v, j) { return j === 2 ? Object.assign({}, v, { focus: f[1] }) : v; })); } });
+    var seenF = {}; finishers = finishers.filter(function (x) { if (seenF[x[0]]) return false; seenF[x[0]] = 1; return true; });
+    if (!finishers.length) return base;
+    var k = 0;
+    var days = base.days.map(function (d) {
+      var list = d[1].slice(), names = list.map(function (e) { return e[0]; }), added = 0;
+      for (var tries = 0; tries < finishers.length && added < 2; tries++) {
+        var fx = finishers[(k + tries) % finishers.length];
+        if (names.indexOf(fx[0]) < 0) { list.push(fx); names.push(fx[0]); added++; }
+      }
+      k += 2;
+      return [d[0], list];
+    });
+    return Object.assign({}, base, { days: days });
+  }
+  function baseProg() {
     var id = (data.profile && data.profile.program) || defaultProgram();
     var base = TC_PROGS.filter(function (p) { return p.id === id; })[0] || TC_PROGS[0];
     if (base.id !== "home") return base;
@@ -1661,6 +1718,64 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
         (stale ? '<button class="btn line" data-act="use-avg" data-v="' + a1.avg.toFixed(1) + '" style="align-self:flex-start">Update my numbers to ' + a1.avg.toFixed(1) + " lb</button>" : "") + "</div>";
     }
 
+
+    // Body goals
+    var g = bodyGoal(), bdy = (data.profile || {}).body;
+    if (!g || ui.editGoal) {
+      var g0 = g || {}, curW = (weighAvg(0, 7) || {}).avg || (bdy && +bdy.lb) || "";
+      var dateV = g0.date || shift(todayKey(), 84);
+      h += '<div class="panel"><div class="panel-head"><h2>Body goals</h2><span class="label">Weight & physique</span></div>' +
+        '<form data-form="goal" class="bodyform">' +
+        '<label><span class="label">Goal weight (lb)</span><input id="g-lb" type="number" inputmode="decimal" min="80" max="500" step="0.5" placeholder="e.g. 180" value="' + esc(g0.goalLb || "") + '"></label>' +
+        '<label><span class="label">Current (lb)</span><input id="g-cur" type="number" inputmode="decimal" min="80" max="500" step="0.1" value="' + esc(curW ? Math.round(curW * 10) / 10 : "") + '"></label>' +
+        '<label class="full"><span class="label">Reach it by</span><input id="g-date" type="date" min="' + shift(todayKey(), 7) + '" value="' + esc(dateV) + '"></label>' +
+        '<div class="full eqchips" style="margin:0">' + [8, 12, 16, 24, 52].map(function (w) { return '<button type="button" class="eqchip" data-act="goal-weeks" data-v="' + w + '">' + (w === 52 ? "1 year" : w + " weeks") + "</button>"; }).join("") + "</div>" +
+        '<div class="full"><span class="label">Physique goals (pick any)</span><div class="eqchips">' + FOCUS.map(function (f) {
+          var on = (g0.focus || []).indexOf(f[0]) >= 0; return '<button type="button" class="eqchip" data-act="goal-focus" data-v="' + f[0] + '" aria-pressed="' + on + '">' + (on ? "✓ " : "") + esc(f[1]) + "</button>"; }).join("") + "</div></div>" +
+        '<button class="btn full" type="submit">Save my goals</button>' + (g ? '<button class="btn line full" type="button" data-act="goal-cancel">Cancel</button>' : "") + "</form></div>";
+    } else {
+      var cur = (weighAvg(0, 7) || {}).avg || (bdy && +bdy.lb) || g.startLb, daysLeft = Math.round((parseKey(g.date) - parseKey(todayKey())) / 86400000);
+      var weeks = Math.max(daysLeft / 7, 0.5), h2 = "";
+      if (g.goalLb) {
+        var need = (g.goalLb - cur) / weeks, pct = need / cur * 100, lose = g.goalLb < cur, diff = Math.abs(g.goalLb - cur);
+        var span = Math.abs(g.goalLb - g.startLb) || 1, prog = Math.max(0, Math.min(1, 1 - diff / span));
+        if (lose && cur - g.goalLb <= 0.3 || !lose && g.goalLb - cur <= 0.3) prog = 1;
+        var verdict, vcls, better = "";
+        var ap = Math.abs(pct);
+        if (diff <= 0.3) { verdict = "Goal reached. Set a new one or switch to maintenance."; vcls = "good"; }
+        else if (daysLeft <= 0) { verdict = "Your date has passed. Pick a new one."; vcls = "warn"; }
+        else if (lose ? ap <= 1 : ap <= 0.5) { verdict = (lose ? (ap <= 0.5 ? "Comfortable pace." : "Realistic pace.") : "Realistic pace.") + " You need " + (lose ? "−" : "+") + Math.abs(need).toFixed(1) + " lb a week (" + ap.toFixed(2) + "% of body weight)."; vcls = "good"; }
+        else {
+          var safe = lose ? 0.0075 : 0.004, wk = Math.ceil(diff / (cur * safe));
+          better = shift(todayKey(), wk * 7);
+          verdict = (lose ? (ap <= 1.5 ? "Aggressive: expect hunger and some muscle loss." : "Too fast to do safely.") : (ap <= 0.75 ? "Aggressive: more of the gain will be fat." : "Too fast: most of that gain would be fat.")) +
+            " You'd need " + (lose ? "−" : "+") + Math.abs(need).toFixed(1) + " lb a week. A safer date is " + fmtShort(better) + " (" + wk + " weeks).";
+          vcls = "warn";
+        }
+        var kcalLine = "";
+        if (bdy && bdy.sex && diff > 0.3 && daysLeft > 0) {
+          var rr = tcCalc({ sex: bdy.sex, age: +bdy.age, ft: +bdy.ft, inch: +bdy.inch, lb: cur, act: +bdy.act, goal: "maint", exp: bdy.exp });
+          var paceLb = lose ? -Math.min(Math.abs(need), cur * 0.01) : Math.min(Math.abs(need), cur * 0.005);
+          var kc = Math.max(bdy.sex === "f" ? 1200 : 1500, rr.tdee * 0.75, rr.tdee + paceLb * 500);
+          kcalLine = '<p class="note" style="margin:0">To hit this on a safe pace, eat about <b class="mono">' + n0(kc) + " kcal</b> a day (maintenance is " + n0(rr.tdee) + ").</p>";
+          var wantGoal = lose ? "cut" : "bulk";
+          if (bdy.goal !== wantGoal) kcalLine += '<button class="btn line" data-act="goal-sync" data-v="' + wantGoal + '" style="align-self:flex-start">Switch my calories to ' + (lose ? "Lose fat" : "Build muscle") + "</button>";
+        } else if (!bdy) kcalLine = '<p class="note" style="margin:0">Fill in Your numbers above to see the calories this goal needs.</p>';
+        h2 += '<div class="goalrow"><div><span class="label">Now</span><span class="val">' + cur.toFixed(1) + '</span></div><div class="gbar"><div class="bar"><i style="width:' + Math.round(prog * 100) + '%"></i></div><span class="note mono">' + diff.toFixed(1) + " lb to go · " + Math.max(0, daysLeft) + ' days left</span></div><div><span class="label">Goal</span><span class="val">' + g.goalLb + "</span></div></div>" +
+          '<p class="note' + (vcls === "warn" ? " warn" : "") + '" style="margin:0' + (vcls === "good" ? ";color:var(--good)" : "") + '">' + esc(verdict) + "</p>" +
+          (better ? '<button class="btn line" data-act="goal-date" data-v="' + better + '" style="align-self:flex-start">Use ' + esc(fmtShort(better)) + " instead</button>" : "") + kcalLine;
+      } else h2 += '<p class="note" style="margin:0">Target date: ' + esc(fmtShort(g.date)) + ".</p>";
+      var foci = (g.focus || []).map(focusOf).filter(Boolean);
+      if (foci.length) {
+        h2 += '<span class="label">Physique goals</span><div class="focuslist">' + foci.map(function (f) {
+          return '<div><b>' + esc(f[1]) + '</b><span class="note">' + esc(f[2]) + "</span></div>"; }).join("") + "</div>" +
+          '<p class="note" style="margin:0">Your workouts now include up to 2 focus exercises a day for these, marked <span class="focustag">FOCUS</span>.</p>';
+      }
+      var hasMission = data.goals.some(function (m) { return m.fromBodyGoal === g.startDate; });
+      h += '<div class="panel"><div class="panel-head"><h2>Body goals</h2><button class="link" data-act="goal-edit">Edit</button></div>' + h2 +
+        (g.goalLb && !hasMission ? '<button class="btn line" data-act="goal-mission" style="align-self:flex-start">Add as a mission with milestones</button>' : "") + "</div>";
+    }
+
     // Workout
     var prog = progOf(), t2 = todayKey(), doneToday = day(t2).workout, nx = nextWorkout(prog);
     var shown = doneToday ? prog.days.filter(function (d) { return d[0] === doneToday; })[0] || [doneToday, []] : nx;
@@ -1678,7 +1793,7 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
         else if (r.bw) load = '<b class="mono">Bodyweight</b> · ' + r.sets + " × " + r.reps;
         else load = r.sets + " × " + r.reps;
         var warm = ei === 0 && r.w && r.w >= 45 ? '<span class="note">Warm up: ' + roundW(r.w * 0.5) + " lb × 8, then " + roundW(r.w * 0.75) + " lb × 4</span>" : "";
-        return '<li><div class="wl"><span class="wn">' + esc(e[0]) + '</span><span class="wload">' + load + "</span></div>" + warm +
+        return '<li><div class="wl"><span class="wn">' + esc(e[0]) + (e[2] && e[2].focus ? ' <span class="focustag" title="' + esc(e[2].focus) + '">FOCUS</span>' : "") + '</span><span class="wload">' + load + "</span></div>" + warm +
           (r.w || r.bw
             ? '<div class="wact"><span class="note">From your ' + r.source + " numbers</span>" + (r.w ? '<button class="link" data-act="lift-bump" data-k="' + esc(r.key) + '" data-name="' + esc(LIFT_ALIAS[e[0]] || e[0]) + '" data-w="' + r.w + '" data-lo="' + r.lo + '">Hit ' + r.hi + " on all sets? Add weight</button>" : "") + "</div>"
             : r.bwEx ? '<div class="wact"><span class="note">Bodyweight</span><button class="link" data-act="lift-goto" data-k="' + esc(r.key) + '">Log your reps</button></div>'
@@ -1905,6 +2020,18 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     else if (act === "ask-del") { ui.confirmGoal = id; render(); }
     else if (act === "cancel-del") { ui.confirmGoal = null; render(); }
     else if (act === "del-goal") { data.goals = data.goals.filter(function (g) { return g.id !== id; }); ui.confirmGoal = null; saveGoals(); render(); }
+    else if (act === "goal-focus") { var on2 = el.getAttribute("aria-pressed") === "true"; el.setAttribute("aria-pressed", String(!on2)); el.textContent = (on2 ? "" : "✓ ") + el.textContent.replace(/^✓ /, ""); }
+    else if (act === "goal-weeks") { var gd = $("g-date"); if (gd) gd.value = shift(todayKey(), +el.dataset.v * 7); document.querySelectorAll("[data-act=goal-weeks]").forEach(function (b2) { b2.setAttribute("aria-pressed", String(b2 === el)); }); }
+    else if (act === "goal-edit") { ui.editGoal = true; render(); }
+    else if (act === "goal-cancel") { ui.editGoal = false; render(); }
+    else if (act === "goal-date") { data.profile = Object.assign({}, data.profile, { bodyGoal: Object.assign({}, bodyGoal(), { date: el.dataset.v }) }); saveProfile(); render(); }
+    else if (act === "goal-sync") { data.profile = Object.assign({}, data.profile, { body: Object.assign({}, data.profile.body, { goal: el.dataset.v }) }); saveProfile(); toast("Calories updated"); render(); }
+    else if (act === "goal-mission") {
+      var bg = bodyGoal(), st = bg.startLb, gl = bg.goalLb, dir = gl < st ? -1 : 1;
+      var steps = [0.25, 0.5, 0.75].map(function (f) { return "Reach " + (Math.round((st + (gl - st) * f) * 2) / 2) + " lb"; }).concat(["Reach " + gl + " lb by " + fmtShort(bg.date), "Hold it for 2 weeks"]);
+      data.goals = [{ id: uid(), title: (dir < 0 ? "Get down to " : "Build up to ") + gl + " lb", created: todayKey(), fromBodyGoal: bg.startDate, steps: steps.map(function (t3) { return { id: uid(), text: t3, done: false }; }) }].concat(data.goals);
+      saveGoals(); toast("Mission added"); render();
+    }
     else if (act === "eq-toggle") {
       var cur = homeEq().slice(), v2 = el.dataset.v, ix2 = cur.indexOf(v2);
       if (v2 === "nothing") cur = []; else if (ix2 >= 0) cur.splice(ix2, 1); else cur.push(v2);
@@ -1979,6 +2106,16 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
       if (!npr && !ncf) return;
       data.lifts = Object.assign({}, data.lifts || {}); data.lifts[k] = cur; ui.editLift = null; saveLifts();
       toast(msg || "Saved"); render(); return;
+    }
+    if (f.dataset.form === "goal") {
+      var gl2 = +$("g-lb").value || null, cw = +$("g-cur").value || null, dt = $("g-date").value;
+      var focus = Array.prototype.slice.call(document.querySelectorAll("[data-act=goal-focus][aria-pressed=true]")).map(function (b3) { return b3.dataset.v; });
+      if (!dt || (!gl2 && !focus.length)) return;
+      if (gl2 && !cw) return;
+      var old = bodyGoal() || {}, same = old.goalLb === gl2;
+      var ng = { goalLb: gl2 ? Math.round(gl2 * 2) / 2 : null, date: dt, focus: focus,
+        startLb: same && old.startLb ? old.startLb : cw, startDate: same && old.startDate ? old.startDate : todayKey() };
+      data.profile = Object.assign({}, data.profile || {}, { bodyGoal: ng }); ui.editGoal = false; saveProfile(); toast("Goals saved"); render(); return;
     }
     if (f.dataset.form === "weigh") {
       var w = Math.round((+$("weigh-lb").value || 0) * 10) / 10; if (w < 60 || w > 600) return;
