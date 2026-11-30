@@ -253,7 +253,7 @@ textarea { min-height: 110px; resize: vertical; }
 .switch { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 
 /* Train tab */
-.seg3 { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 4px; padding: 3px; border: 1px solid var(--line); border-radius: 8px; background: rgba(0,0,0,0.35); }
+.seg3 { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 4px; padding: 3px; border: 1px solid var(--line); border-radius: 8px; background: rgba(0,0,0,0.35); }
 .seg3 button { border: 0; border-radius: 6px; background: transparent; color: var(--muted); padding: 8px 4px; font-weight: 600; font-size: 0.85rem; }
 .seg3 button[aria-selected="true"] { background: var(--ember); color: #fff; box-shadow: 0 0 12px rgba(255,106,19,0.45); }
 .bodyform { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
@@ -275,6 +275,27 @@ textarea { min-height: 110px; resize: vertical; }
 
 .rule { display: flex; flex-direction: column; gap: 2px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 .rule:last-child { border-bottom: 0; padding-bottom: 0; }
+.seg3 button { font-size: 0.78rem; padding: 8px 2px; }
+.hex { display: inline-grid; place-items: center; flex: none; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: var(--tc); position: relative; }
+.hex::before { content: ""; position: absolute; inset: 2px; clip-path: inherit; background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--tc) 45%, #120a06), #120a06 75%); }
+.hex b { position: relative; font-family: var(--display); font-stretch: 120%; font-weight: 800; color: var(--tc); font-size: 0.95em; }
+.hex.empty { background: var(--dim); }
+.hex.empty b { color: var(--muted); }
+.mastery { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 6px; text-align: center; }
+.mastery div { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.skillgrid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
+.skillcard { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 14px 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); min-width: 0; }
+.skillcard b { font-size: 0.82rem; line-height: 1.2; overflow-wrap: anywhere; }
+.skillcard .note { font-size: 0.68rem; }
+.skillcard.locked { opacity: 0.5; }
+.ladder { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.ladder .arrow { text-align: center; color: var(--dim); font-size: 0.8rem; line-height: 1; }
+.rung { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--tile); color: var(--fg); }
+.rung .rn { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line-strong); display: grid; place-items: center; font-family: var(--mono); font-size: 0.78rem; flex: none; color: var(--ember-hi); }
+.rung .rt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.rung.done .rn { background: var(--ember); color: #fff; border-color: var(--ember); }
+.rung.cur { border-color: var(--ember); }
+.rung.sel { border-color: var(--ember-hi); box-shadow: 0 0 14px rgba(255,106,19,0.45); background: rgba(255,106,19,0.1); }
 .goalrow { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 12px; align-items: center; }
 .goalrow > div:not(.gbar) { display: flex; flex-direction: column; }
 .gbar { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -648,7 +669,7 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
   }
 
   /* ================= state ================= */
-  var data = { profile: null, habits: [], goals: [], days: {}, lifts: {} };
+  var data = { profile: null, habits: [], goals: [], days: {}, lifts: {}, calis: {} };
   var mode = "loading";            // loading | intro | scan | unlock | boot | plan | app
   var scan = { stage: 0, qi: 0, answers: {} };
   var unlockFrom = 0;
@@ -687,6 +708,8 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     var xp = (data.profile && data.profile.scanXp) || 0;
     Object.keys(data.days).forEach(function (k) { xp += dayXp(k); });
     Object.keys(data.lifts || {}).forEach(function (k) { var h = data.lifts[k] && data.lifts[k].history; if (Array.isArray(h)) xp += 25 * h.length; });
+    var cs = (data.calis && data.calis.skills) || {};
+    Object.keys(cs).forEach(function (k) { var h = cs[k] && cs[k].history; if (Array.isArray(h)) xp += 25 * Math.max(0, h.length - 1); });
     return xp;
   }
   function dayRatio(k) {
@@ -730,14 +753,15 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
   function setStatus(m, w) { statusMsg = m; statusWarn = !!w; var s = $("status"); if (s) { s.textContent = m; s.className = "note" + (w ? " warn" : ""); s.hidden = !m; } }
 
   function applyDocs(docs) {
-    var next = { profile: null, habits: [], goals: [], days: {}, lifts: {} };
+    var next = { profile: null, habits: [], goals: [], days: {}, lifts: {}, calis: {} };
     docs.forEach(function (d) {
       var b = d.body || {};
       if (d.id === "profile") next.profile = b;
       else if (d.id === "habits") next.habits = (Array.isArray(b.list) ? b.list : []).map(function (h) { return { id: String(h.id), name: String(h.name || ""), xp: +h.xp || 10, stat: STATS[h.stat] ? h.stat : "WIL" }; });
       else if (d.id === "goals") next.goals = Array.isArray(b.list) ? b.list : [];
       else if (d.id === "lifts") next.lifts = b.items && typeof b.items === "object" ? b.items : {};
-      else if (d.id.indexOf("d-") === 0) next.days[d.id.slice(2)] = { done: Array.isArray(b.done) ? b.done : [], mood: b.mood || null, energy: b.energy || null, note: b.note || "", weight: +b.weight || null, workout: typeof b.workout === "string" ? b.workout : null, sets: Array.isArray(b.sets) ? b.sets : null };
+      else if (d.id === "calis") next.calis = b && typeof b === "object" ? b : {};
+      else if (d.id.indexOf("d-") === 0) next.days[d.id.slice(2)] = { done: Array.isArray(b.done) ? b.done : [], mood: b.mood || null, energy: b.energy || null, note: b.note || "", weight: +b.weight || null, workout: typeof b.workout === "string" ? b.workout : null, sets: Array.isArray(b.sets) ? b.sets : null, skills: Array.isArray(b.skills) ? b.skills : null };
     });
     data = next;
   }
@@ -754,7 +778,7 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
 
   function useLocal(msg) {
     var KEY = "daily-ledger-v2";
-    try { var raw = localStorage.getItem(KEY); if (raw) { var s = JSON.parse(raw); data = { profile: s.profile || null, habits: s.habits || [], goals: s.goals || [], days: s.days || {}, lifts: s.lifts || {} }; } } catch (e) {}
+    try { var raw = localStorage.getItem(KEY); if (raw) { var s = JSON.parse(raw); data = { profile: s.profile || null, habits: s.habits || [], goals: s.goals || [], days: s.days || {}, lifts: s.lifts || {}, calis: s.calis || {} }; } } catch (e) {}
     store = { save: function () { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} return Promise.resolve(); } };
     statusMsg = msg;
     afterLoad();
@@ -810,7 +834,7 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     fb.A.getRedirectResult(fb.auth).catch(function (e) { auth.msg = authError(e); auth.warn = true; if (mode === "login") render(); });
     fb.A.onAuthStateChanged(fb.auth, function (user) {
       if (fbUnsub) { fbUnsub(); fbUnsub = null; }
-      data = { profile: null, habits: [], goals: [], days: {}, lifts: {} };
+      data = { profile: null, habits: [], goals: [], days: {}, lifts: {}, calis: {} };
       loaded = false; store = null; ui = { tab: "quests", date: todayKey(), editing: false, confirmGoal: null, confirmRetake: false };
       if (!user) { draftKey = "ledger-scan-draft"; mode = "login"; auth.busy = false; render(); return; }
       auth.email = user.email || ""; auth.user = displayUser(user.email); auth.msg = ""; auth.busy = false;
@@ -1090,12 +1114,12 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
   }
 
   function viewLog() {
-    var keys = Object.keys(data.days).filter(function (k) { var d = data.days[k]; return d.note || d.mood || d.energy || d.workout || d.weight; }).sort().reverse();
+    var keys = Object.keys(data.days).filter(function (k) { var d = data.days[k]; return d.note || d.mood || d.energy || d.workout || d.weight || (d.skills && d.skills.length); }).sort().reverse();
     if (!keys.length) return '<div class="panel"><div class="empty">Your log entries will show up here. Write a few lines on the Quests tab to start.</div></div>';
     return '<div class="panel">' + keys.map(function (k) {
       var d = data.days[k];
       return '<article class="entry"><div class="panel-head"><h3 style="font-size:.98rem">' + esc(fmtShort(k)) + '</h3><span class="chips">' +
-        (d.mood ? '<span class="chip on">Mood ' + d.mood + "</span>" : "") + (d.energy ? '<span class="chip on">Energy ' + d.energy + "</span>" : "") + (d.workout ? '<span class="chip on">' + esc(d.workout) + (d.sets && d.sets.length ? " · " + d.sets.length + " sets" : "") + "</span>" : "") + (d.weight ? '<span class="chip">' + d.weight + " lb</span>" : "") +
+        (d.mood ? '<span class="chip on">Mood ' + d.mood + "</span>" : "") + (d.energy ? '<span class="chip on">Energy ' + d.energy + "</span>" : "") + (d.workout ? '<span class="chip on">' + esc(d.workout) + (d.sets && d.sets.length ? " · " + d.sets.length + " sets" : "") + "</span>" : "") + (d.weight ? '<span class="chip">' + d.weight + " lb</span>" : "") + (d.skills && d.skills.length ? '<span class="chip on">' + esc(d.skills.join(", ")) + "</span>" : "") +
         '<span class="chip">+' + dayXp(k) + " XP</span></span></div>" +
         (d.note ? "<p>" + esc(d.note) + "</p>" : '<p class="note">No entry.</p>') +
         '<button class="link" data-act="open-day" data-k="' + k + '" style="align-self:flex-start">Open this day</button></article>';
@@ -1623,6 +1647,12 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
       S.log.forEach(function (l) { if (l.warm) return; (groups[l.ex] = groups[l.ex] || []).push(l); });
       var vol = S.log.reduce(function (t, l) { return t + (l.warm ? 0 : l.w * l.r); }, 0);
       var work = S.log.filter(function (l) { return !l.warm; }).length;
+      if (S.kind === "skill") {
+        var u = S.steps[0].unit === "s" ? " s" : "";
+        h += '<h2 class="q" style="margin:0">Practice complete.</h2><span class="note mono">' + S.log.map(function (l) { return l.r + (u || " reps"); }).join("  ·  ") + "</span>" +
+          '<button class="cta" data-act="ws-finish">Save practice</button><button class="link" data-act="ws-undo-last" style="align-self:center">Go back to the last set</button></div>';
+        return h;
+      }
       h += '<h2 class="q" style="margin:0">Workout complete.</h2>' +
         '<div class="kv"><div><span class="label">Working sets</span><span class="val">' + work + '</span></div><div><span class="label">Volume</span><span class="val">' + n0(vol) + " lb</span></div></div>" +
         '<ol class="wlist">' + Object.keys(groups).map(function (ex) {
@@ -1637,21 +1667,21 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
       h += '<div class="rest"><span class="label">Rest</span><span id="ws-timer" class="timer' + (left <= 0 ? " ready" : "") + '">' + (left > 0 ? fmtT(left) : "Go") + "</span>" +
         '<div class="row" style="justify-content:center"><button class="btn line" data-act="ws-rest-add">+30 s</button></div></div>' +
         '<div class="nextup"><span class="label">Next up</span><b>' + esc(st.ex) + '</b><span class="note">' + (st.warm ? "Warm-up " + st.set + " of " + st.of : "Set " + st.set + " of " + st.of) +
-        (st.w ? " · " + st.w + " lb" : st.bw ? " · Bodyweight" : "") + " × " + (st.lo === st.hi ? st.lo : st.lo + "–" + st.hi) + "</span></div>" +
+        (st.unit === "s" ? " · hold " + (st.lo === st.hi ? st.lo : st.lo + "–" + st.hi) + " s" : (st.w ? " · " + st.w + " lb" : st.bw ? " · Bodyweight" : "") + " × " + (st.lo === st.hi ? st.lo : st.lo + "–" + st.hi)) + "</span></div>" +
         '<button class="cta" data-act="ws-next">Start next set</button></div>';
       return h;
     }
 
-    var pf = stepPrefill(st), repsTxt = st.lo === st.hi ? String(st.lo) : st.lo + "–" + st.hi;
+    var pf = stepPrefill(st), repsTxt = st.lo === st.hi ? String(st.lo) : st.lo + "–" + st.hi, secs = st.unit === "s";
     var doneSets = S.log.filter(function (l) { return l.ex === st.ex; });
     h += '<span class="note">Exercise ' + exNo + " of " + exNames.length + "</span>" +
       '<h2 class="q" style="margin:0">' + esc(st.ex) + "</h2>" +
       '<div class="setbadge' + (st.warm ? " warm" : "") + '">' + (st.warm ? "Warm-up " + st.set + " of " + st.of : "Set " + st.set + " of " + st.of) + "</div>" +
-      '<div class="target"><span class="label">Target</span><span class="tval">' + (st.w ? st.w + " lb" : st.bw ? "Bodyweight" : "Your weight") + " × " + repsTxt + "</span>" +
-      '<span class="note">' + (st.warm ? "Easy. Practice the movement, don't tire yourself out." : st.w || st.bw ? "Stop with about 2 reps left in the tank. Good form only." : "First time: pick a weight you can lift " + repsTxt + " times with 2–3 reps to spare.") + "</span></div>" +
+      '<div class="target"><span class="label">Target</span><span class="tval">' + (secs ? "Hold " + repsTxt + " s" : (st.w ? st.w + " lb" : st.bw ? "Bodyweight" : "Your weight") + " × " + repsTxt) + "</span>" +
+      '<span class="note">' + (S.kind === "skill" ? "Clean form only. End the set as soon as your form breaks. Hit " + st.hi + (secs ? " seconds" : " reps") + " on all 3 sets to level up." : st.warm ? "Easy. Practice the movement, don't tire yourself out." : st.w || st.bw ? "Stop with about 2 reps left in the tank. Good form only." : "First time: pick a weight you can lift " + repsTxt + " times with 2–3 reps to spare.") + "</span></div>" +
       '<div class="steppers">' +
       (st.bw ? "" : '<div class="stepper"><span class="label">Weight (lb)</span><div class="row"><button class="sq big" data-act="ws-adj" data-f="w" data-d="-5" aria-label="Less weight">−</button><input id="ws-w" type="number" inputmode="decimal" step="0.5" min="0" value="' + pf.w + '"><button class="sq big" data-act="ws-adj" data-f="w" data-d="5" aria-label="More weight">+</button></div></div>') +
-      '<div class="stepper"><span class="label">Reps done</span><div class="row"><button class="sq big" data-act="ws-adj" data-f="r" data-d="-1" aria-label="Fewer reps">−</button><input id="ws-r" type="number" inputmode="numeric" min="0" max="100" value="' + pf.r + '"><button class="sq big" data-act="ws-adj" data-f="r" data-d="1" aria-label="More reps">+</button></div></div></div>' +
+      '<div class="stepper"><span class="label">' + (secs ? "Seconds held" : "Reps done") + '</span><div class="row"><button class="sq big" data-act="ws-adj" data-f="r" data-d="' + (secs ? -5 : -1) + '" aria-label="Less">−</button><input id="ws-r" type="number" inputmode="numeric" min="0" max="100" value="' + pf.r + '"><button class="sq big" data-act="ws-adj" data-f="r" data-d="' + (secs ? 5 : 1) + '" aria-label="More">+</button></div></div></div>' +
       '<button class="cta" data-act="ws-done">Done</button>' +
       (doneSets.length ? '<span class="note mono" style="text-align:center">' + doneSets.map(function (l) { return (l.warm ? "W" : "S") + ": " + (l.w > 0 ? l.w : "BW") + "×" + l.r; }).join("  ·  ") + "</span>" : "") +
       '<div class="row ws-links">' + (S.i > 0 ? '<button class="link" data-act="ws-undo-last">Back</button>' : "<span></span>") + '<button class="link" data-act="ws-skip">Skip exercise</button>' +
@@ -1670,6 +1700,7 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
   }
 
   function finishSession() {
+    if (sess.kind === "skill") return finishSkillSession();
     var t = todayKey(), byKey = {}, prs = 0, bumps = [];
     sess.log.forEach(function (l) { if (!l.warm && l.r > 0) (byKey[l.key] = byKey[l.key] || []).push(l); });
     data.lifts = Object.assign({}, data.lifts || {});
@@ -1693,13 +1724,195 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     render(); window.scrollTo(0, 0);
   }
 
+  /* ================= calisthenics skills ================= */
+  // Each skill: id, name, category, equipment (any of), tip, levels [name, goal, unit r|s], leads-to ids.
+  var CAL_EQ = [["floor", "Floor only"], ["bar", "Pull-up bar"], ["dip", "Parallel or dip bars"], ["wall", "A wall"], ["rings", "Gymnastic rings"]];
+  var CAL_GOALS = [["strength", "Build strength", "Strength in every movement"], ["skills", "Learn skills", "Master new movements"], ["muscle", "Build muscle", "Train with your bodyweight"], ["other", "Other", "Work toward your own goal"]];
+  var SKILLS = [
+    { id: "pushup", name: "Push-up", cat: "Push", eq: ["floor"], tip: "Body in one straight line from head to heels. Elbows about 45° from your sides. Chest to the floor every rep.",
+      levels: [["Wall push-up", 20, "r"], ["Incline push-up", 15, "r"], ["Knee push-up", 15, "r"], ["Push-up", 20, "r"], ["Diamond push-up", 15, "r"], ["Archer push-up (each side)", 8, "r"], ["One-arm push-up", 5, "r"]], next: ["dip", "pseudo"] },
+    { id: "dip", name: "Dip", cat: "Push", eq: ["dip", "rings"], tip: "Lean slightly forward, lower until your shoulders are just below your elbows, then lock out.",
+      levels: [["Bench dip", 15, "r"], ["Negative dip (5-second lower)", 6, "r"], ["Dip", 8, "r"], ["Dip", 15, "r"], ["Russian dip", 5, "r"], ["Korean dip", 5, "r"]], next: ["muscleup"] },
+    { id: "pseudo", name: "Pseudo planche push-up", cat: "Push", eq: ["floor"], tip: "Hands by your hips, fingers turned out, shoulders leaning well past your hands the whole set.",
+      levels: [["Planche lean", 20, "s"], ["Incline pseudo planche push-up", 10, "r"], ["Pseudo planche push-up", 8, "r"], ["Deep pseudo planche push-up", 8, "r"]], next: ["planche"] },
+    { id: "handstand", name: "Handstand", cat: "Push", eq: ["wall", "floor"], tip: "Stack wrists, shoulders and hips. Push the floor away and squeeze your glutes.",
+      levels: [["Pike hold", 30, "s"], ["Crow pose", 30, "s"], ["Chest-to-wall handstand", 30, "s"], ["Chest-to-wall handstand", 60, "s"], ["Freestanding handstand", 10, "s"], ["Freestanding handstand", 30, "s"], ["Freestanding handstand", 60, "s"]], next: ["hspu"] },
+    { id: "hspu", name: "Handstand push-up", cat: "Push", eq: ["wall"], tip: "Lower your head to form a triangle with your hands, not straight down between them.",
+      levels: [["Pike push-up", 12, "r"], ["Elevated pike push-up", 10, "r"], ["Wall HSPU negative", 5, "r"], ["Wall HSPU, partial range", 6, "r"], ["Wall handstand push-up", 8, "r"], ["Deficit wall HSPU", 6, "r"], ["Freestanding HSPU", 3, "r"]], next: [] },
+    { id: "planche", name: "Planche", cat: "Push", eq: ["floor"], tip: "Straight arms, protracted shoulders, lean until your shoulders pass your hands. Train it fresh.",
+      levels: [["Planche lean", 30, "s"], ["Frog stand", 30, "s"], ["Tuck planche", 20, "s"], ["Advanced tuck planche", 15, "s"], ["Straddle planche", 10, "s"], ["Full planche", 10, "s"]], next: [] },
+    { id: "pullup", name: "Pull-up", cat: "Pull", eq: ["bar", "rings"], tip: "Start each rep from a full hang, pull your chest toward the bar, control the way down.",
+      levels: [["Dead hang", 60, "s"], ["Scapular pull-up", 12, "r"], ["Negative pull-up (5-second lower)", 6, "r"], ["Pull-up", 5, "r"], ["Pull-up", 12, "r"], ["Archer pull-up (each side)", 5, "r"], ["One-arm pull-up", 1, "r"]], next: ["muscleup", "frontlever", "chinup"] },
+    { id: "chinup", name: "Chin-up", cat: "Pull", eq: ["bar", "rings"], tip: "Palms facing you, elbows tucked, chin clearly over the bar.",
+      levels: [["Flexed-arm hang", 30, "s"], ["Negative chin-up", 6, "r"], ["Chin-up", 5, "r"], ["Chin-up", 12, "r"], ["L-sit chin-up", 6, "r"]], next: [] },
+    { id: "row", name: "Bodyweight row", cat: "Pull", eq: ["bar", "rings"], tip: "Body stiff like a plank, pull the bar or rings to your lower chest.",
+      levels: [["Incline row", 15, "r"], ["Inverted row", 12, "r"], ["Feet-elevated row", 10, "r"], ["Archer row (each side)", 6, "r"]], next: ["pullup", "backlever"] },
+    { id: "muscleup", name: "Muscle-up", cat: "Pull", eq: ["bar", "rings"], tip: "Pull explosively to your lower chest, lean over the bar fast, then press out like a dip.",
+      levels: [["Pull-up", 10, "r"], ["Chest-to-bar pull-up", 8, "r"], ["Straight bar dip", 10, "r"], ["Negative muscle-up", 5, "r"], ["Kipping muscle-up", 5, "r"], ["Strict muscle-up", 5, "r"]], next: [] },
+    { id: "frontlever", name: "Front lever", cat: "Pull", eq: ["bar", "rings"], tip: "Straight arms, shoulders pulled down, body flat and parallel to the floor.",
+      levels: [["Tuck front lever", 20, "s"], ["Advanced tuck front lever", 15, "s"], ["One-leg front lever", 15, "s"], ["Straddle front lever", 10, "s"], ["Full front lever", 10, "s"]], next: [] },
+    { id: "backlever", name: "Back lever", cat: "Pull", eq: ["bar", "rings"], tip: "Ease into the stretch. Go slowly on German hangs; this skill loads the shoulders and elbows hard.",
+      levels: [["German hang", 30, "s"], ["Tuck back lever", 20, "s"], ["Advanced tuck back lever", 15, "s"], ["Straddle back lever", 10, "s"], ["Full back lever", 10, "s"]], next: [] },
+    { id: "lsit", name: "L-sit", cat: "Core", eq: ["floor", "dip"], tip: "Lock your elbows, push your shoulders down and point your toes.",
+      levels: [["Tuck sit", 20, "s"], ["One-leg L-sit", 15, "s"], ["L-sit", 15, "s"], ["L-sit", 30, "s"], ["V-sit", 10, "s"]], next: [] },
+    { id: "legraise", name: "Hanging leg raise", cat: "Core", eq: ["bar"], tip: "No swinging. Curl your hips up, don't just lift your legs.",
+      levels: [["Hanging knee raise", 15, "r"], ["Hanging leg raise", 10, "r"], ["Toes to bar", 10, "r"], ["Windshield wipers", 6, "r"]], next: ["frontlever"] },
+    { id: "dragonflag", name: "Dragon flag", cat: "Core", eq: ["floor"], tip: "Hold something solid behind your head, keep your body straight from shoulders to toes, lower slowly.",
+      levels: [["Lying leg raise", 15, "r"], ["Tuck dragon flag", 8, "r"], ["Dragon flag negative", 5, "r"], ["Straddle dragon flag", 5, "r"], ["Dragon flag", 5, "r"]], next: [] },
+    { id: "flag", name: "Human flag", cat: "Core", eq: ["bar"], tip: "Bottom arm pushes, top arm pulls. Needs a vertical pole or a wall bar.",
+      levels: [["Side plank", 45, "s"], ["Vertical flag hold", 15, "s"], ["Tuck human flag", 10, "s"], ["Straddle human flag", 8, "s"], ["Human flag", 5, "s"]], next: [] },
+    { id: "pistol", name: "Pistol squat", cat: "Legs", eq: ["floor"], tip: "Heel down, knee tracks over your toes, reach your arms forward for balance.",
+      levels: [["Bodyweight squat", 25, "r"], ["Bulgarian split squat (each leg)", 12, "r"], ["Box pistol (each leg)", 8, "r"], ["Assisted pistol (each leg)", 8, "r"], ["Pistol squat (each leg)", 5, "r"], ["Pistol squat (each leg)", 10, "r"]], next: [] },
+    { id: "nordic", name: "Nordic curl", cat: "Legs", eq: ["floor"], tip: "Anchor your heels under something heavy, keep your hips straight, lower as slowly as you can.",
+      levels: [["Single-leg glute bridge (each leg)", 15, "r"], ["Nordic negative, partial range", 5, "r"], ["Nordic negative, full range", 5, "r"], ["Nordic curl", 3, "r"], ["Nordic curl", 8, "r"]], next: [] }
+  ];
+  var DREAM_IDEAS = ["muscleup", "handstand", "planche", "frontlever", "flag", "hspu", "pistol"];
+  var CAL_TIERS = [["Iron", "#9a948f"], ["Bronze", "#c47a3a"], ["Silver", "#c9d1d9"], ["Gold", "#e9b35a"], ["Platinum", "#7fd1c9"], ["Diamond", "#8fb8ff"], ["Champion", "#ff8a3d"], ["Master", "#c08cff"]];
+
+  function skillById(id) { return SKILLS.filter(function (s) { return s.id === id; })[0]; }
+  function cal() { return data.calis || {}; }
+  function saveCalis() { persist("calis", data.calis || {}); }
+  function setCal(patch) { data.calis = Object.assign({}, data.calis || {}, patch); saveCalis(); }
+  function skillState(id) { return ((cal().skills || {})[id]) || null; }
+  function skillAvail(sk) { var eq = cal().eq || []; return sk.eq.some(function (e) { return eq.indexOf(e) >= 0; }); }
+  function fmtGoal(g, u) { return u === "s" ? g + " seconds" : g + " reps"; }
+  // Rank: how far up the ladder you are, plus how close you are to the current level's goal.
+  function skillTier(sk, st) {
+    if (!st || st.level == null) return null;
+    var n = sk.levels.length, lv = sk.levels[st.level], frac = Math.min(1, (st.best || 0) / lv[1]);
+    if (st.level === n - 1 && (st.best || 0) >= lv[1] * 1.5) return 7;
+    if (st.level === n - 1 && frac >= 1) return 6;
+    var p = (st.level + frac) / n;
+    return Math.min(5, Math.floor(p * 6));
+  }
+  function hexBadge(ti, size) {
+    var t = ti == null ? null : CAL_TIERS[ti];
+    return '<span class="hex' + (t ? "" : " empty") + '" style="--tc:' + (t ? t[1] : "var(--dim)") + ';width:' + size + 'px;height:' + Math.round(size * 1.1) + 'px">' + (t ? '<b>' + t[0].charAt(0) + "</b>" : "<b>?</b>") + "</span>";
+  }
+  function tierName(ti) { return ti == null ? "Unranked" : CAL_TIERS[ti][0]; }
+  function masteryOf(cat) {
+    var ts = SKILLS.filter(function (s) { return s.cat === cat; }).map(function (s) { return skillTier(s, skillState(s.id)); }).filter(function (x) { return x != null; });
+    return ts.length ? Math.round(ts.reduce(function (a, b) { return a + b; }, 0) / ts.length) : null;
+  }
+
+  function viewSkills() {
+    var C = cal(), h = "";
+    if (!C.setup || ui.calSetup) {
+      var g0 = C.goals || [], e0 = C.eq || [];
+      return '<div class="panel lit"><div class="hud-frame brk" style="position:absolute;inset:-5px;pointer-events:none"></div><span class="sys">[System] calisthenics setup</span>' +
+        '<h2 class="q" style="margin:0">What are you training for?</h2><p class="note" style="margin:0">Pick everything that matters to you.</p><div class="opts">' +
+        CAL_GOALS.map(function (g) { var on = g0.indexOf(g[0]) >= 0; return '<button type="button" class="opt" data-act="cal-pick" data-k="goals" data-v="' + g[0] + '" aria-pressed="' + on + '"><span class="t"><b>' + g[1] + '</b><br><span class="note" style="color:inherit;opacity:.8">' + g[2] + '</span></span><span class="box">' + (on ? ic("check") : "") + "</span></button>"; }).join("") + "</div>" +
+        '<h2 class="q" style="margin:0">What equipment can you use?</h2><div class="opts">' +
+        CAL_EQ.map(function (e) { var on = e0.indexOf(e[0]) >= 0; return '<button type="button" class="opt" data-act="cal-pick" data-k="eq" data-v="' + e[0] + '" aria-pressed="' + on + '"><span class="t">' + e[1] + '</span><span class="box">' + (on ? ic("check") : "") + "</span></button>"; }).join("") + "</div>" +
+        '<h2 class="q" style="margin:0">What\'s your dream skill?</h2><p class="note" style="margin:0">Pick one skill you\'d love to master, or type your own.</p>' +
+        '<div class="eqchips">' + DREAM_IDEAS.map(function (id) { var on = C.dream === id; return '<button type="button" class="eqchip" data-act="cal-dream" data-v="' + id + '" aria-pressed="' + on + '">' + (on ? "✓ " : "+ ") + esc(skillById(id).name) + "</button>"; }).join("") + "</div>" +
+        '<input type="text" id="cal-dream-text" maxlength="40" placeholder="Type a skill…" value="' + esc(C.dreamText || "") + '">' +
+        '<button class="cta" data-act="cal-save">Build my skill tree</button>' + (C.setup ? '<button class="link" data-act="cal-setup-cancel" style="align-self:center">Cancel</button>' : "") + "</div>";
+    }
+
+    if (ui.skill) return viewSkill(skillById(ui.skill));
+
+    // Mastery header
+    var ranked = SKILLS.filter(function (s) { return skillTier(s, skillState(s.id)) != null; }).length;
+    h += '<div class="panel"><div class="mastery">' + ["Push", "Pull", "Core", "Legs"].map(function (c) { var m = masteryOf(c);
+      return '<div>' + hexBadge(m, 34) + '<span class="label">' + c + '</span><span class="note">' + tierName(m) + "</span></div>"; }).join("") +
+      '</div><div class="panel-head"><span class="note">' + ranked + " of " + SKILLS.length + ' skills ranked · +25 XP per level up</span><button class="link" data-act="cal-setup-edit">Edit setup</button></div></div>';
+
+    // Dream skill
+    var dream = C.dream && skillById(C.dream);
+    if (dream) {
+      var ds = skillState(dream.id), lvI = ds ? ds.level : null, ti = skillTier(dream, ds);
+      h += '<div class="panel lit dream"><div class="hud-frame brk" style="position:absolute;inset:-5px;pointer-events:none"></div><span class="sys">[System] dream skill</span>' +
+        '<div class="row" style="gap:14px">' + hexBadge(ti, 56) + '<div style="min-width:0"><h2>' + esc(dream.name) + '</h2><span class="note">' + tierName(ti) +
+        (lvI != null ? " · Level " + (lvI + 1) + " of " + dream.levels.length + ": " + esc(dream.levels[lvI][0]) : " · Set your starting level") + "</span></div></div>" +
+        (lvI != null ? '<div class="bar"><i style="width:' + Math.round((lvI + Math.min(1, (ds.best || 0) / dream.levels[lvI][1])) / dream.levels.length * 100) + '%"></i></div>' : "") +
+        '<div class="row">' + (lvI != null ? '<button class="btn" data-act="cal-practice" data-v="' + dream.id + '">Practice</button>' : "") + '<button class="btn line" data-act="cal-open" data-v="' + dream.id + '">' + (lvI != null ? "View path" : "Set my level") + "</button></div></div>";
+    } else if (C.dreamText) {
+      h += '<div class="panel"><span class="sys">[System] dream skill</span><h2>' + esc(C.dreamText) + '</h2><p class="note" style="margin:0">That one isn\'t in the skill library yet. Add it as a mission, and build toward it with the skills below.</p></div>';
+    }
+
+    // Filters + grid
+    var f = ui.calCat || "All", showAll = !!ui.calAll;
+    h += '<div class="eqchips">' + ["All", "Push", "Pull", "Core", "Legs"].map(function (c) { return '<button class="eqchip" data-act="cal-cat" data-v="' + c + '" aria-pressed="' + (f === c) + '">' + c + "</button>"; }).join("") +
+      '<button class="eqchip" data-act="cal-all" aria-pressed="' + showAll + '">' + (showAll ? "✓ " : "") + "Show skills I can't do yet</button></div>";
+    var list = SKILLS.filter(function (s) { return (f === "All" || s.cat === f) && (showAll || skillAvail(s)); });
+    var hidden = SKILLS.filter(function (s) { return (f === "All" || s.cat === f) && !skillAvail(s); }).length;
+    h += '<div class="skillgrid">' + list.map(function (s) {
+      var st = skillState(s.id), ti = skillTier(s, st), ok = skillAvail(s);
+      return '<button class="skillcard' + (ok ? "" : " locked") + '" data-act="cal-open" data-v="' + s.id + '">' + hexBadge(ti, 40) + "<b>" + esc(s.name) + '</b><span class="note">' + (st ? "Lv " + (st.level + 1) + " · " + tierName(ti) : ok ? "Unranked" : "Needs " + esc(s.eq.map(function (e) { return CAL_EQ.filter(function (x) { return x[0] === e; })[0][1].toLowerCase(); }).join(" or "))) + "</span></button>";
+    }).join("") + "</div>";
+    if (!showAll && hidden) h += '<p class="note" style="margin:0">' + hidden + " skill" + (hidden === 1 ? " is" : "s are") + " hidden because they need equipment you didn't pick.</p>";
+    return h;
+  }
+
+  function viewSkill(sk) {
+    var st = skillState(sk.id), ti = skillTier(sk, st), sel = ui.skillSel != null ? ui.skillSel : st ? st.level : 0;
+    var h = '<button class="link" data-act="cal-back" style="align-self:flex-start">‹ All skills</button>' +
+      '<div class="panel lit"><div class="hud-frame brk" style="position:absolute;inset:-5px;pointer-events:none"></div>' +
+      '<div class="row" style="gap:14px">' + hexBadge(ti, 60) + '<div style="min-width:0"><span class="label">' + esc(sk.cat) + '</span><h2 class="q" style="margin:0">' + esc(sk.name) + '</h2><span class="note">' + tierName(ti) +
+      (st ? " · Level " + (st.level + 1) + " · best " + (st.best || 0) + (sk.levels[st.level][2] === "s" ? " s" : " reps") : "") + "</span></div></div>" +
+      '<p class="note" style="margin:0">' + esc(sk.tip) + "</p>" +
+      (st ? '<div class="row"><button class="cta" data-act="cal-practice" data-v="' + sk.id + '" style="flex:1">Practice level ' + (st.level + 1) + "</button></div>" : "") + "</div>";
+    h += '<div class="panel"><div class="panel-head"><h2>' + (st ? "Your path" : "Choose your starting level") + '</h2><span class="label">' + sk.levels.length + " levels</span></div>" +
+      '<p class="note" style="margin:0">Pick the hardest level you can already do with good form.</p><ol class="ladder">' +
+      sk.levels.map(function (lv, i) {
+        var done = st && i < st.level, cur = st && i === st.level;
+        return '<li><button class="rung' + (i === sel ? " sel" : "") + (done ? " done" : "") + (cur ? " cur" : "") + '" data-act="cal-sel" data-v="' + i + '"><span class="rn">' + (done ? "✓" : i + 1) + '</span><span class="rt"><b>' + esc(lv[0]) + '</b><span class="note">Level ' + (i + 1) + " · Goal: " + fmtGoal(lv[1], lv[2]) + "</span></span>" + (cur ? '<span class="focustag">NOW</span>' : "") + "</button></li>";
+      }).join('<li class="arrow" aria-hidden="true">↓</li>') + "</ol>" +
+      (!st || sel !== st.level ? '<button class="cta" data-act="cal-set" data-v="' + sk.id + '">Set level ' + (sel + 1) + "</button>" : "") + "</div>";
+    if (st) {
+      var lv = sk.levels[st.level];
+      h += '<div class="panel"><h2>Log your best</h2><p class="note" style="margin:0">Best clean set at ' + esc(lv[0]) + ". Goal: " + fmtGoal(lv[1], lv[2]) + ".</p>" +
+        '<form data-form="cal-best" data-v="' + sk.id + '" class="row"><input id="cal-best" type="number" inputmode="numeric" min="0" max="600" value="' + (st.best || "") + '" placeholder="' + (lv[2] === "s" ? "Seconds" : "Reps") + '"><button class="btn" type="submit">Save</button></form>' +
+        ((st.history || []).length ? '<span class="note">Level history: ' + st.history.slice(-5).map(function (x) { return "Lv " + (x.level + 1) + " (" + esc(fmtShort(x.date)) + ")"; }).join(" → ") + "</span>" : "") + "</div>";
+    }
+    var nexts = (sk.next || []).map(skillById).filter(Boolean);
+    if (nexts.length) h += '<div class="panel"><span class="label">Unlocks next</span><div class="eqchips">' + nexts.map(function (n) { return '<button class="eqchip" data-act="cal-open" data-v="' + n.id + '">' + esc(n.name) + " ›</button>"; }).join("") + "</div></div>";
+    if (!skillAvail(sk)) h += '<p class="note warn" style="margin:0">Needs ' + esc(sk.eq.map(function (e) { return CAL_EQ.filter(function (x) { return x[0] === e; })[0][1].toLowerCase(); }).join(" or ")) + ". Add it under Edit setup if you have access.</p>";
+    return h;
+  }
+
+  function setSkillLevel(id, level, best) {
+    var skills = Object.assign({}, cal().skills || {}), cur = Object.assign({}, skills[id] || {}), hist = (cur.history || []).slice(), t = todayKey();
+    var up = cur.level == null || level > cur.level;
+    if (cur.level !== level) { cur.level = level; cur.best = best || 0; if (up) hist.push({ level: level, date: t }); }
+    else if (best != null) cur.best = best;
+    cur.history = hist; cur.date = t; skills[id] = cur; setCal({ skills: skills });
+    return up;
+  }
+
+  function startSkillPractice(id) {
+    var sk = skillById(id), st = skillState(id); if (!sk || !st) return;
+    var lv = sk.levels[st.level], unit = lv[2], goal = lv[1];
+    var lo = unit === "s" ? Math.max(5, Math.round(goal * 0.5)) : Math.max(1, Math.round(goal * 0.6)), steps = [];
+    for (var k = 1; k <= 3; k++) steps.push({ ex: lv[0], name: sk.name, key: "skill-" + id, warm: false, set: k, of: 3, w: 0, bw: true, lo: lo, hi: goal, rest: unit === "s" ? 120 : 90, unit: unit });
+    sess = { date: todayKey(), day: sk.name + " practice", kind: "skill", skill: id, steps: steps, i: 0, log: [], resting: 0, done: false };
+    saveSess(); ui.tab = "train"; ui.trainSec = "plan"; render(); window.scrollTo(0, 0);
+  }
+
+  function finishSkillSession() {
+    var id = sess.skill, sk = skillById(id), st = skillState(id) || { level: 0, best: 0 }, lv = sk.levels[st.level];
+    var vals = sess.log.map(function (l) { return l.r; }), best = Math.max.apply(null, vals.concat([0]));
+    var allGoal = vals.length >= 3 && vals.every(function (v) { return v >= lv[1]; });
+    var msg = "";
+    if (allGoal && st.level < sk.levels.length - 1) {
+      setSkillLevel(id, st.level + 1, 0); msg = "Level up! +25 XP · now " + sk.levels[st.level + 1][0];
+    } else {
+      setSkillLevel(id, st.level, Math.max(st.best || 0, best)); msg = best > (st.best || 0) ? "New best: " + best + (lv[2] === "s" ? " s" : " reps") : "Practice saved";
+    }
+    var t = todayKey(), prev = day(t).skills || [];
+    setDay(t, { skills: prev.indexOf(sk.name) >= 0 ? prev : prev.concat([sk.name]) }); saveDay(t);
+    sess = null; saveSess(); toast(msg); ui.trainSec = "skills"; ui.skill = id; ui.skillSel = null; render(); window.scrollTo(0, 0);
+  }
+
   function viewTrain() {
     var sec = ui.trainSec || "plan", h = "";
-    h += '<div class="seg3" role="tablist">' + [["plan", "My plan"], ["lifts", "Lifts"], ["muscles", "Muscles"], ["rules", "Rules"]].map(function (s) {
+    h += '<div class="seg3" role="tablist">' + [["plan", "My plan"], ["skills", "Skills"], ["lifts", "Lifts"], ["muscles", "Muscles"], ["rules", "Rules"]].map(function (s) {
       return '<button role="tab" data-act="train-sec" data-v="' + s[0] + '" aria-selected="' + (sec === s[0]) + '">' + s[1] + "</button>"; }).join("") + "</div>";
 
     if (sess && sec === "plan") return h + viewSession();
     if (sec === "lifts") return h + viewLifts();
+    if (sec === "skills") return h + viewSkills();
     if (sec === "muscles") {
       return h + '<p class="note" style="margin:0">Top picks for each muscle, ranked by how well they load it through its full range and what the studies show. Pick 1–2 per muscle.</p>' +
         '<div style="display:flex;flex-direction:column;gap:8px">' + TC_MUSCLES.map(function (m) {
@@ -2096,7 +2309,29 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
       data.profile = Object.assign({}, data.profile || {}, { homeEq: cur.length ? cur : ["nothing"] }); saveProfile(); ui.eqOpen = true; render();
       var bx = document.querySelector("details.eqbox"); if (bx) bx.open = true;
     }
-    else if (act === "train-sec") { ui.trainSec = el.dataset.v; render(); }
+    else if (act === "cal-pick") {
+      var ck = el.dataset.k, cv = el.dataset.v, on3 = el.getAttribute("aria-pressed") === "true";
+      el.setAttribute("aria-pressed", String(!on3)); var bx3 = el.querySelector(".box"); if (bx3) bx3.innerHTML = on3 ? "" : ic("check");
+    }
+    else if (act === "cal-dream") { document.querySelectorAll("[data-act=cal-dream]").forEach(function (b5) { var on5 = b5 === el && b5.getAttribute("aria-pressed") !== "true"; b5.setAttribute("aria-pressed", String(on5)); b5.textContent = (on5 ? "✓ " : "+ ") + b5.textContent.replace(/^[✓+] /, ""); }); var dt5 = $("cal-dream-text"); if (dt5) dt5.value = ""; }
+    else if (act === "cal-save") {
+      var goals = Array.prototype.map.call(document.querySelectorAll("[data-act=cal-pick][data-k=goals][aria-pressed=true]"), function (b6) { return b6.dataset.v; });
+      var eqs = Array.prototype.map.call(document.querySelectorAll("[data-act=cal-pick][data-k=eq][aria-pressed=true]"), function (b6) { return b6.dataset.v; });
+      var dsel = document.querySelector("[data-act=cal-dream][aria-pressed=true]"), dtext = ($("cal-dream-text").value || "").trim().slice(0, 40), dream = dsel ? dsel.dataset.v : null;
+      if (!dream && dtext) { var m6 = SKILLS.filter(function (s6) { return s6.name.toLowerCase().replace(/[^a-z]/g, "") === dtext.toLowerCase().replace(/[^a-z]/g, "") || s6.name.toLowerCase().indexOf(dtext.toLowerCase()) >= 0 && dtext.length >= 4; })[0]; if (m6) dream = m6.id; }
+      if (!eqs.length) eqs = ["floor"];
+      setCal({ setup: true, goals: goals, eq: eqs, dream: dream, dreamText: dream ? "" : dtext }); ui.calSetup = false; toast("Skill tree ready"); render(); window.scrollTo(0, 0);
+    }
+    else if (act === "cal-setup-edit") { ui.calSetup = true; render(); window.scrollTo(0, 0); }
+    else if (act === "cal-setup-cancel") { ui.calSetup = false; render(); }
+    else if (act === "cal-cat") { ui.calCat = el.dataset.v; render(); }
+    else if (act === "cal-all") { ui.calAll = !ui.calAll; render(); }
+    else if (act === "cal-open") { ui.trainSec = "skills"; ui.skill = el.dataset.v; ui.skillSel = null; render(); window.scrollTo(0, 0); }
+    else if (act === "cal-back") { ui.skill = null; ui.skillSel = null; render(); window.scrollTo(0, 0); }
+    else if (act === "cal-sel") { ui.skillSel = +el.dataset.v; render(); }
+    else if (act === "cal-set") { var sid = el.dataset.v, lvl = ui.skillSel != null ? ui.skillSel : 0; var up7 = setSkillLevel(sid, lvl, 0); ui.skillSel = null; toast(up7 && (skillState(sid).history || []).length > 1 ? "Level up! +25 XP" : "Level set"); render(); }
+    else if (act === "cal-practice") { startSkillPractice(el.dataset.v); }
+    else if (act === "train-sec") { ui.trainSec = el.dataset.v; if (el.dataset.v === "skills") ui.skill = null; render(); }
     else if (act === "lift-edit") { ui.editLift = el.dataset.k; render(); var fw = $("lf-pw"); if (fw) fw.focus(); }
     else if (act === "lift-goto") { ui.trainSec = "lifts"; ui.editLift = el.dataset.k; render(); var fe = document.querySelector("form[data-form=lift]"); if (fe) { fe.scrollIntoView({ block: "center" }); var pw2 = $("lf-pw"); if (pw2) pw2.focus({ preventScroll: true }); } }
     else if (act === "lift-bump") {
@@ -2179,6 +2414,12 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
       var ng = { goalLb: gl2 ? Math.round(gl2 * 2) / 2 : null, date: dt, focus: focus, custom: custom,
         startLb: same && old.startLb ? old.startLb : cw, startDate: same && old.startDate ? old.startDate : todayKey() };
       data.profile = Object.assign({}, data.profile || {}, { bodyGoal: ng }); ui.editGoal = false; saveProfile(); toast("Goals saved"); render(); return;
+    }
+    if (f.dataset.form === "cal-best") {
+      var bv = Math.max(0, Math.min(600, Math.round(+$("cal-best").value || 0))), sk8 = skillById(f.dataset.v), st8 = skillState(f.dataset.v);
+      setSkillLevel(f.dataset.v, st8.level, bv);
+      var g8 = sk8.levels[st8.level][1];
+      toast(bv >= g8 && st8.level < sk8.levels.length - 1 ? "Goal hit! Practice 3 clean sets to level up" : "Best saved"); render(); return;
     }
     if (f.dataset.form === "weigh") {
       var w = Math.round((+$("weigh-lb").value || 0) * 10) / 10; if (w < 60 || w > 600) return;
