@@ -280,6 +280,8 @@ textarea { min-height: 110px; resize: vertical; }
 .gbar { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .focuslist { display: flex; flex-direction: column; gap: 8px; }
 .focuslist div { display: flex; flex-direction: column; gap: 2px; border-left: 2px solid var(--ember); padding-left: 10px; }
+.eqchip.custom { border-style: dashed; }
+.focuslist div.mine { border-left-color: var(--gold); }
 .focustag { font-family: var(--mono); font-size: 0.55rem; font-weight: 700; letter-spacing: 0.08em; color: var(--ember-hi); border: 1px solid var(--ember); border-radius: 3px; padding: 1px 4px; vertical-align: 2px; }
 .bodyform input[type="date"] { color-scheme: dark; }
 .ws { gap: 14px; }
@@ -1394,11 +1396,26 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     ["posture", "Better posture", "Strengthen the upper back and rear delts that pull your shoulders back.",
       function (home, has) { return !home ? ["Face pull", "2 × 15–20"] : has("bands") ? ["Band pull-apart", "2 × 15–25"] : ["Prone Y-T-W raise", "2 × 8–12 each", { bw: true }]; }]
   ];
+  var FOCUS_WORDS = [
+    ["abs", /\b(abs|ab|six ?pack|abdominal|core)\b/i], ["waist", /\b(waist|belly|stomach|love handles|gut)\b/i],
+    ["backwide", /\b(wide|wider|width|v ?-?taper|lats?|bigger back|thicker back|broader back)\b/i], ["backdef", /\b(back|traps?)\b/i],
+    ["arms", /\b(arms?|biceps?|triceps?|guns)\b/i], ["chest", /\b(chest|pecs?)\b/i],
+    ["shoulders", /\b(shoulders?|delts?|boulder)\b/i], ["glutes", /\b(glutes?|butt|booty|bum|hips?)\b/i],
+    ["calves", /\b(calf|calves)\b/i], ["legs", /\b(legs?|quads?|thighs?|hamstrings?)\b/i],
+    ["posture", /\b(posture|hunch|slouch)\b/i], ["toned", /\b(tone|toned|lean|leaner|fat|shred|shredded|cut)\b/i]
+  ];
+  function customMatch(text) { for (var i = 0; i < FOCUS_WORDS.length; i++) if (FOCUS_WORDS[i][1].test(text)) return FOCUS_WORDS[i][0]; return null; }
+  function goalFocusIds(g) {
+    var ids = (g && Array.isArray(g.focus) ? g.focus : []).slice();
+    (g && Array.isArray(g.custom) ? g.custom : []).forEach(function (t) { var m = customMatch(t); if (m && ids.indexOf(m) < 0) ids.push(m); });
+    return ids;
+  }
   function focusOf(id) { return FOCUS.filter(function (f) { return f[0] === id; })[0]; }
+  function customChip(t) { return '<button type="button" class="eqchip custom" data-act="goal-custom" data-t="' + esc(t) + '" aria-pressed="true" title="Tap to remove">✓ ' + esc(t) + " ✕</button>"; }
   function bodyGoal() { return (data.profile && data.profile.bodyGoal) || null; }
 
   function progOf() {
-    var base = baseProg(), g = bodyGoal(), foci = g && Array.isArray(g.focus) ? g.focus : [];
+    var base = baseProg(), g = bodyGoal(), foci = goalFocusIds(g);
     if (!foci.length) return base;
     var home = base.id === "home", eq = homeEq(), has = function (x) { return eq.indexOf(x) >= 0; };
     var finishers = [];
@@ -1731,7 +1748,10 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
         '<label class="full"><span class="label">Reach it by</span><input id="g-date" type="date" min="' + shift(todayKey(), 7) + '" value="' + esc(dateV) + '"></label>' +
         '<div class="full eqchips" style="margin:0">' + [8, 12, 16, 24, 52].map(function (w) { return '<button type="button" class="eqchip" data-act="goal-weeks" data-v="' + w + '">' + (w === 52 ? "1 year" : w + " weeks") + "</button>"; }).join("") + "</div>" +
         '<div class="full"><span class="label">Physique goals (pick any)</span><div class="eqchips">' + FOCUS.map(function (f) {
-          var on = (g0.focus || []).indexOf(f[0]) >= 0; return '<button type="button" class="eqchip" data-act="goal-focus" data-v="' + f[0] + '" aria-pressed="' + on + '">' + (on ? "✓ " : "") + esc(f[1]) + "</button>"; }).join("") + "</div></div>" +
+          var on = (g0.focus || []).indexOf(f[0]) >= 0; return '<button type="button" class="eqchip" data-act="goal-focus" data-v="' + f[0] + '" aria-pressed="' + on + '">' + (on ? "✓ " : "") + esc(f[1]) + "</button>"; }).join("") +
+          (g0.custom || []).map(function (t) { return customChip(t); }).join("") + "</div></div>" +
+        '<div class="full"><label class="label" for="g-custom">Add your own</label><div class="row"><input id="g-custom" type="text" maxlength="60" autocomplete="off" placeholder="e.g. Bigger biceps, run a 5K, fit into size 32 jeans"><button class="btn line" type="button" data-act="goal-custom-add">Add</button></div>' +
+        '<span class="note">Tap one of your own goals to remove it.</span></div>' +
         '<button class="btn full" type="submit">Save my goals</button>' + (g ? '<button class="btn line full" type="button" data-act="goal-cancel">Cancel</button>' : "") + "</form></div>";
     } else {
       var cur = (weighAvg(0, 7) || {}).avg || (bdy && +bdy.lb) || g.startLb, daysLeft = Math.round((parseKey(g.date) - parseKey(todayKey())) / 86400000);
@@ -1765,11 +1785,16 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
           '<p class="note' + (vcls === "warn" ? " warn" : "") + '" style="margin:0' + (vcls === "good" ? ";color:var(--good)" : "") + '">' + esc(verdict) + "</p>" +
           (better ? '<button class="btn line" data-act="goal-date" data-v="' + better + '" style="align-self:flex-start">Use ' + esc(fmtShort(better)) + " instead</button>" : "") + kcalLine;
       } else h2 += '<p class="note" style="margin:0">Target date: ' + esc(fmtShort(g.date)) + ".</p>";
-      var foci = (g.focus || []).map(focusOf).filter(Boolean);
-      if (foci.length) {
+      var foci = (g.focus || []).map(focusOf).filter(Boolean), customs = Array.isArray(g.custom) ? g.custom : [];
+      if (foci.length || customs.length) {
         h2 += '<span class="label">Physique goals</span><div class="focuslist">' + foci.map(function (f) {
-          return '<div><b>' + esc(f[1]) + '</b><span class="note">' + esc(f[2]) + "</span></div>"; }).join("") + "</div>" +
-          '<p class="note" style="margin:0">Your workouts now include up to 2 focus exercises a day for these, marked <span class="focustag">FOCUS</span>.</p>';
+          return '<div><b>' + esc(f[1]) + '</b><span class="note">' + esc(f[2]) + "</span></div>"; }).join("") +
+          customs.map(function (t) {
+            var m = customMatch(t), f = m && focusOf(m), dup = f && (g.focus || []).indexOf(m) >= 0;
+            return '<div class="mine"><b>' + esc(t) + ' <span class="focustag">YOURS</span></b><span class="note">' +
+              (f ? (dup ? "Covered by " + esc(f[1].toLowerCase()) + " above." : "Trained as " + esc(f[1].toLowerCase()) + ". " + esc(f[2])) : "No specific exercise is added for this one. Track it in Missions, and your daily quests and workouts build the habits behind it.") + "</span></div>";
+          }).join("") + "</div>" +
+          (goalFocusIds(g).some(function (id) { var f = focusOf(id); return f && f[3](false, function () { return false; }, 0); }) ? '<p class="note" style="margin:0">Your workouts include up to 2 focus exercises a day for these, marked <span class="focustag">FOCUS</span>.</p>' : "");
       }
       var hasMission = data.goals.some(function (m) { return m.fromBodyGoal === g.startDate; });
       h += '<div class="panel"><div class="panel-head"><h2>Body goals</h2><button class="link" data-act="goal-edit">Edit</button></div>' + h2 +
@@ -2021,6 +2046,16 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     else if (act === "cancel-del") { ui.confirmGoal = null; render(); }
     else if (act === "del-goal") { data.goals = data.goals.filter(function (g) { return g.id !== id; }); ui.confirmGoal = null; saveGoals(); render(); }
     else if (act === "goal-focus") { var on2 = el.getAttribute("aria-pressed") === "true"; el.setAttribute("aria-pressed", String(!on2)); el.textContent = (on2 ? "" : "✓ ") + el.textContent.replace(/^✓ /, ""); }
+    else if (act === "goal-custom-add") {
+      var ci = $("g-custom"), tv = (ci && ci.value || "").trim().replace(/\s+/g, " ").slice(0, 60);
+      var existing = Array.prototype.map.call(document.querySelectorAll("[data-act=goal-custom]"), function (b4) { return b4.dataset.t.toLowerCase(); });
+      if (tv && existing.indexOf(tv.toLowerCase()) < 0 && existing.length < 10) {
+        var wrap = document.createElement("div"); wrap.innerHTML = customChip(tv);
+        el.closest("form").querySelector(".full .eqchips:not([style])").appendChild(wrap.firstChild);
+        ci.value = ""; ci.focus();
+      }
+    }
+    else if (act === "goal-custom") { el.remove(); }
     else if (act === "goal-weeks") { var gd = $("g-date"); if (gd) gd.value = shift(todayKey(), +el.dataset.v * 7); document.querySelectorAll("[data-act=goal-weeks]").forEach(function (b2) { b2.setAttribute("aria-pressed", String(b2 === el)); }); }
     else if (act === "goal-edit") { ui.editGoal = true; render(); }
     else if (act === "goal-cancel") { ui.editGoal = false; render(); }
@@ -2110,10 +2145,14 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     if (f.dataset.form === "goal") {
       var gl2 = +$("g-lb").value || null, cw = +$("g-cur").value || null, dt = $("g-date").value;
       var focus = Array.prototype.slice.call(document.querySelectorAll("[data-act=goal-focus][aria-pressed=true]")).map(function (b3) { return b3.dataset.v; });
-      if (!dt || (!gl2 && !focus.length)) return;
+      var pend = ($("g-custom").value || "").trim().replace(/\s+/g, " ").slice(0, 60);
+      var custom = Array.prototype.map.call(document.querySelectorAll("[data-act=goal-custom]"), function (b4) { return b4.dataset.t; });
+      if (pend && custom.map(function (x) { return x.toLowerCase(); }).indexOf(pend.toLowerCase()) < 0) custom.push(pend);
+      custom = custom.slice(0, 10);
+      if (!dt || (!gl2 && !focus.length && !custom.length)) return;
       if (gl2 && !cw) return;
       var old = bodyGoal() || {}, same = old.goalLb === gl2;
-      var ng = { goalLb: gl2 ? Math.round(gl2 * 2) / 2 : null, date: dt, focus: focus,
+      var ng = { goalLb: gl2 ? Math.round(gl2 * 2) / 2 : null, date: dt, focus: focus, custom: custom,
         startLb: same && old.startLb ? old.startLb : cw, startDate: same && old.startDate ? old.startDate : todayKey() };
       data.profile = Object.assign({}, data.profile || {}, { bodyGoal: ng }); ui.editGoal = false; saveProfile(); toast("Goals saved"); render(); return;
     }
@@ -2136,6 +2175,9 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     }
   });
 
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && e.target && e.target.id === "g-custom") { e.preventDefault(); var ab = document.querySelector("[data-act=goal-custom-add]"); if (ab) ab.click(); }
+  });
   document.addEventListener("toggle", function (e) {
     var t = e.target; if (!t.matches || !t.matches("details[data-m]")) return;
     ui.openM = ui.openM || {}; ui.openM[t.dataset.m] = t.open;
