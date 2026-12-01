@@ -843,9 +843,13 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
       var col = fb.F.collection(fb.db, "users", user.uid, "data");
       store = { save: function (docId, body) { return fb.F.setDoc(fb.F.doc(col, docId), body); } };
       var timer = setTimeout(function () { if (!loaded) afterLoad(); setStatus("Can't reach the server. Changes are saved on this device and will sync when you're back online.", true); }, 10000);
-      fbUnsub = fb.F.onSnapshot(col, function (snap) {
-        applyDocs(snap.docs.map(function (d) { return { id: d.id, body: d.data() }; }));
+      // includeMetadataChanges: a returning visit first loads from the on-device cache; when the server
+      // confirms nothing changed, Firestore only reports that as a metadata change (fromCache → false).
+      fbUnsub = fb.F.onSnapshot(col, { includeMetadataChanges: true }, function (snap) {
         if (!snap.metadata.fromCache) { clearTimeout(timer); if (statusWarn) setStatus(""); }
+        var changed = snap.docChanges().length > 0;
+        if (!changed && loaded) return;            // metadata only: nothing new to draw
+        applyDocs(snap.docs.map(function (d) { return { id: d.id, body: d.data() }; }));
         if (!loaded) afterLoad(); else if (mode === "app") render();
       }, function (err) {
         clearTimeout(timer);
