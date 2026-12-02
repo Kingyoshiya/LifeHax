@@ -316,25 +316,25 @@ textarea { min-height: 110px; resize: vertical; }
 .chartmap .hs { fill: #fff; fill-opacity: 0; stroke: none; cursor: pointer; transition: fill-opacity .15s; }
 .chartmap .hs:hover { fill-opacity: 0.25; }
 .chartmap .hs.m-build { fill: var(--ember); fill-opacity: 0.6; stroke: #fff; stroke-width: 3; }
-.chartmap .hs.m-slim { fill: #2fb5a8; fill-opacity: 0.6; stroke: #fff; stroke-width: 3; }
+.chartmap .hs.m-tone { fill: #2fb5a8; fill-opacity: 0.6; stroke: #fff; stroke-width: 3; }
 .chartmap .hs.sel { stroke: #111; stroke-width: 4; stroke-linejoin: round; fill-opacity: 0.28; }
-.chartmap .hs.m-build, .chartmap .hs.m-slim { stroke-linejoin: round; }
+.chartmap .hs.m-build, .chartmap .hs.m-tone { stroke-linejoin: round; }
 .bodymap .silo path, .bodymap .silo circle, .bodymap .silo ellipse { fill: rgba(255,255,255,0.05); stroke: rgba(255,255,255,0.12); stroke-width: 1; }
 .bodymap .mz { fill: var(--mc); fill-opacity: 0.42; stroke: var(--mc); stroke-opacity: 0.9; stroke-width: 0.8; cursor: pointer; transition: fill-opacity .15s; }
 .bodymap .mz:hover { fill-opacity: 0.65; }
 .bodymap .hair { fill: rgba(255,255,255,0.14); }
 .bodymap .def { fill: none; stroke: rgba(0,0,0,0.35); stroke-width: 0.8; pointer-events: none; }
 .bodymap .mz.m-build { fill: var(--ember); fill-opacity: 0.95; stroke: #ffd2b3; }
-.bodymap .mz.m-slim { fill: #7fd1c9; fill-opacity: 0.85; stroke: #d8fffb; }
+.bodymap .mz.m-tone { fill: #7fd1c9; fill-opacity: 0.85; stroke: #d8fffb; }
 .bodymap .mz.sel { stroke: #fff; stroke-width: 2; }
 .legend .lg { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; border: 1px solid var(--ember); }
 .legend .lg.build { background: rgba(255,106,19,0.75); }
-.legend .lg.slim { background: rgba(127,209,201,0.6); border-color: #7fd1c9; }
+.legend .lg.tone { background: rgba(127,209,201,0.6); border-color: #7fd1c9; }
 .legend .lg.none { background: linear-gradient(90deg, #e5534b, #f2c037, #27b3a0, #4b8fe0); border-color: transparent; opacity: .6; }
 .mdetail { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
 .mfocus { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
 .eqchip.on-build { border-color: var(--ember); color: var(--ember-hi); }
-.eqchip.on-slim { border-color: #7fd1c9; color: #7fd1c9; }
+.eqchip.on-tone { border-color: #7fd1c9; color: #7fd1c9; }
 .goalrow { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 12px; align-items: center; }
 .goalrow > div:not(.gbar) { display: flex; flex-direction: column; }
 .gbar { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -1505,11 +1505,12 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
   function bodyGoal() { return (data.profile && data.profile.bodyGoal) || null; }
 
   function progOf() {
-    var base = baseProg(), g = bodyGoal(), foci = goalFocusIds(g);
+    var base = baseProg(), g = bodyGoal(), foci = goalFocusIds(g), tones = (g && Array.isArray(g.tone) ? g.tone : []).filter(function (t) { return foci.indexOf(t) < 0; });
+    foci = foci.concat(tones);
     if (!foci.length) return base;
     var home = base.id === "home", eq = homeEq(), has = function (x) { return eq.indexOf(x) >= 0; };
     var finishers = [];
-    foci.forEach(function (id) { var f = focusOf(id); if (!f) return; for (var i = 0; i < 2; i++) { var x = f[3](home, has, i); if (x) finishers.push(x.concat(x[2] ? [] : [{}]).slice(0, 3).map(function (v, j) { return j === 2 ? Object.assign({}, v, { focus: f[1] }) : v; })); } });
+    foci.forEach(function (id) { var f = focusOf(id); if (!f) return; for (var i = 0; i < 2; i++) { var x = f[3](home, has, i); if (x) { var tn = tones.indexOf(id) >= 0; finishers.push([x[0], tn ? "2 × 15–20" : x[1], Object.assign({}, x[2] || {}, { focus: f[1], tone: tn })]); } } });
     var seenF = {}; finishers = finishers.filter(function (x) { if (seenF[x[0]]) return false; seenF[x[0]] = 1; return true; });
     if (!finishers.length) return base;
     var k = 0;
@@ -1649,7 +1650,7 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     var steps = [];
     d[1].forEach(function (e, ei) {
       var r = prescribe(e[0], e[1], ei, e[2]), name = LIFT_ALIAS[e[0]] || e[0];
-      var rest = ei < 2 ? 120 : 75;
+      var rest = e[2] && e[2].tone ? 45 : ei < 2 ? 120 : 75;
       if (ei === 0 && r.w && r.w >= 45) {
         steps.push({ ex: e[0], name: name, key: r.key, ei: ei, warm: true, set: 1, of: 2, w: roundW(r.w * 0.5), lo: 8, hi: 8, rest: 45 });
         steps.push({ ex: e[0], name: name, key: r.key, ei: ei, warm: true, set: 2, of: 2, w: roundW(r.w * 0.75), lo: 4, hi: 4, rest: 60 });
@@ -2064,6 +2065,8 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
           '<p class="note' + (vcls === "warn" ? " warn" : "") + '" style="margin:0' + (vcls === "good" ? ";color:var(--good)" : "") + '">' + esc(verdict) + "</p>" +
           (better ? '<button class="btn line" data-act="goal-date" data-v="' + better + '" style="align-self:flex-start">Use ' + esc(fmtShort(better)) + " instead</button>" : "") + kcalLine;
       } else h2 += '<p class="note" style="margin:0">Target date: ' + esc(fmtShort(g.date)) + ".</p>";
+      var toneList = (Array.isArray(g.tone) ? g.tone : []).map(focusOf).filter(Boolean);
+      if (toneList.length) h2 += '<span class="label">Toning for definition</span><p class="note" style="margin:0">' + esc(toneList.map(function (f) { return f[1].replace(/^(Bigger|Broader|More visible|More defined) /i, "").replace(/^./, function (c) { return c.toUpperCase(); }); }).join(", ")) + ': high-rep sets (15–20), 45-second rests, marked <span class="focustag">TONE</span> in your workouts.</p>';
       var foci = (g.focus || []).map(focusOf).filter(Boolean), customs = Array.isArray(g.custom) ? g.custom : [];
       if (foci.length || customs.length) {
         h2 += '<span class="label">Physique goals</span><div class="focuslist">' + foci.map(function (f) {
@@ -2097,7 +2100,7 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
         else if (r.bw) load = '<b class="mono">Bodyweight</b> · ' + r.sets + " × " + r.reps;
         else load = r.sets + " × " + r.reps;
         var warm = ei === 0 && r.w && r.w >= 45 ? '<span class="note">Warm up: ' + roundW(r.w * 0.5) + " lb × 8, then " + roundW(r.w * 0.75) + " lb × 4</span>" : "";
-        return '<li><div class="wl"><span class="wn">' + esc(e[0]) + (e[2] && e[2].focus ? ' <span class="focustag" title="' + esc(e[2].focus) + '">FOCUS</span>' : "") + '</span><span class="wload">' + load + "</span></div>" + warm +
+        return '<li><div class="wl"><span class="wn">' + esc(e[0]) + (e[2] && e[2].focus ? ' <span class="focustag" title="' + esc(e[2].focus) + '">' + (e[2].tone ? "TONE" : "FOCUS") + "</span>" : "") + '</span><span class="wload">' + load + "</span></div>" + warm +
           (r.w || r.bw
             ? '<div class="wact"><span class="note">From your ' + r.source + " numbers</span>" + (r.w ? '<button class="link" data-act="lift-bump" data-k="' + esc(r.key) + '" data-name="' + esc(LIFT_ALIAS[e[0]] || e[0]) + '" data-w="' + r.w + '" data-lo="' + r.lo + '">Hit ' + r.hi + " on all sets? Add weight</button>" : "") + "</div>"
             : r.bwEx ? '<div class="wact"><span class="note">Bodyweight</span><button class="link" data-act="lift-goto" data-k="' + esc(r.key) + '">Log your reps</button></div>'
@@ -2227,7 +2230,11 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
   }
 
   function mapFemale() { if (ui.mapSex) return ui.mapSex === "f"; var b = data.profile && data.profile.body; return !!(b && b.sex === "f"); }
-  function scanMarks() { return (data.profile && data.profile.scan && data.profile.scan.marks) || {}; }
+  function scanMarks() {
+    var m = (data.profile && data.profile.scan && data.profile.scan.marks) || {}, out = {};
+    Object.keys(m).forEach(function (k) { out[k] = m[k] === "slim" ? "tone" : m[k]; });
+    return out;
+  }
   function setMark(id, val) {
     var marks = Object.assign({}, scanMarks()); if (!val || marks[id] === val) delete marks[id]; else marks[id] = val;
     data.profile = Object.assign({}, data.profile || {}, { scan: { marks: marks, updated: todayKey() } }); saveProfile();
@@ -2271,34 +2278,40 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     h += '<div class="panel"><div class="panel-head"><h2>Muscle map</h2><span class="label">' + (sel ? esc(MUSCLE_MAP[sel][0]) : "Tap a muscle") + "</span></div>" +
       '<div class="row" style="gap:8px">' +
       '<div class="seg3 two" style="flex:1"><button data-act="map-sex" data-v="m" aria-selected="' + !mapFemale() + '">Male</button><button data-act="map-sex" data-v="f" aria-selected="' + mapFemale() + '">Female</button></div></div>' +
-      '<p class="note" style="margin:0">Front on the left, back on the right. Compare with your photos, then tap a muscle to see how to build it up or slim down around it.</p>' +
+      '<p class="note" style="margin:0">Front on the left, back on the right. Compare with your photos, then tap a muscle to see how to build it up or tone it for definition.</p>' +
       '<div class="mapwrap">' + chartSvg(mapFemale() ? "female" : "male", marks, sel) + "</div>" +
-      '<div class="legend"><span><i class="lg build"></i>Build</span><span><i class="lg slim"></i>Slim</span><span><i class="lg none"></i>Not marked</span></div>';
+      '<div class="legend"><span><i class="lg build"></i>Build</span><span><i class="lg tone"></i>Tone</span><span><i class="lg none"></i>Not marked</span></div>';
     var mi = sel && muscleInfo(sel);
     if (mi) {
       var mk = marks[sel], b = data.profile && data.profile.body, acc = arr(data.profile && data.profile.answers && data.profile.answers.access);
       var gym = acc.indexOf("gym") >= 0;
       h += '<div class="mdetail" id="mdetail"><div class="panel-head"><h2>' + esc(mi.name) + '</h2><button class="link" data-act="mz-close">Close</button></div><p class="note" style="margin:0">' + esc(mi.job) + "</p>" +
-        '<div class="seg3 three"><button data-act="mz-mark" data-v="build" aria-selected="' + (mk === "build") + '">Build it up</button><button data-act="mz-mark" data-v="slim" aria-selected="' + (mk === "slim") + '">Slim it down</button><button data-act="mz-mark" data-v="" aria-selected="' + (!mk) + '">Happy with it</button></div>';
-      if (mk !== "slim") {
+        '<div class="seg3 three"><button data-act="mz-mark" data-v="build" aria-selected="' + (mk === "build") + '">Build it up</button><button data-act="mz-mark" data-v="tone" aria-selected="' + (mk === "tone") + '">Tone it</button><button data-act="mz-mark" data-v="" aria-selected="' + (!mk) + '">Happy with it</button></div>';
+      if (mk !== "tone") {
         h += '<span class="label">Build it up' + (gym ? " · at the gym" : "") + '</span><ol class="picks">' + mi.picks.slice(0, 3).map(function (p, j) { return '<li><span class="rk' + (j < 2 ? " top" : "") + '">' + (j + 1) + "</span><div><b>" + esc(p[0]) + '</b><span class="why">' + esc(p[1]) + "</span></div></li>"; }).join("") + "</ol>" +
           '<div class="kv"><div><span class="label">At home</span><span class="note">' + esc(mi.home) + '</span></div><div><span class="label">Form cue</span><span class="note">' + esc(mi.cue) + "</span></div></div>" +
-          '<p class="note" style="margin:0">To grow it: 10–20 hard sets a week across 2 sessions, 6–20 reps, and add weight or reps over time.</p>';
+          '<p class="note" style="margin:0">To grow it: 10–20 hard sets a week across 2 sessions, 6–12 reps on heavier weights, and add weight or reps over time.</p>';
       }
-      if (mk === "slim" || !mk) {
+      if (mk === "tone" || !mk) {
         var cutLine = "";
-        if (b && b.sex) { var rc = tcCalc({ sex: b.sex, age: +b.age, ft: +b.ft, inch: +b.inch, lb: +b.lb, act: +b.act, goal: "cut", exp: b.exp }); cutLine = " For you that's about <b class=\"mono\">" + n0(rc.kcal) + " kcal</b> a day."; }
-        h += '<div class="ev"><span class="label">Slimming down an area</span>You can\'t burn fat from one spot: crunches don\'t burn belly fat and arm work doesn\'t burn arm fat. Fat comes off your whole body when you eat a little under maintenance, and your genes decide the order. What works: a small calorie deficit (0.5–1% of body weight a week)' + (cutLine ? "." + cutLine : ".") + " Add daily steps, keep lifting so you keep muscle, and train " + esc(mi.name.toLowerCase()) + " to firm up the shape underneath.</div>" +
+        if (b && b.sex) { var rc = tcCalc({ sex: b.sex, age: +b.age, ft: +b.ft, inch: +b.inch, lb: +b.lb, act: +b.act, goal: "cut", exp: b.exp }); cutLine = "about <b class=\"mono\">" + n0(rc.kcal) + " kcal</b> a day for you"; }
+        if (mk === "tone") {
+          h += '<span class="label">Tone it · build definition</span><ol class="picks">' + mi.picks.slice(0, 3).map(function (p, j) { return '<li><span class="rk' + (j < 2 ? " top" : "") + '">' + (j + 1) + "</span><div><b>" + esc(p[0]) + '</b><span class="why">2–3 sets × 15–20 reps, 30–60 s rest</span></div></li>'; }).join("") + "</ol>" +
+            '<div class="kv"><div><span class="label">At home</span><span class="note">' + esc(mi.home) + '</span></div><div><span class="label">Form cue</span><span class="note">' + esc(mi.cue) + " Slow 3-second lowering, squeeze at the top.</span></div></div>";
+        }
+        h += '<div class="ev"><span class="label">How toning works</span>Definition is muscle you can see. Two things make it show: shaping the muscle, and lowering the fat over it. ' +
+          "Train it with lighter weights for 15–20 reps, short 30–60 second rests, a slow tempo, and pair two exercises back to back. That shapes the muscle with less added size than heavy, low-rep work. " +
+          "Fat can't be burned from one spot, so the detail shows as your whole body leans out: a small calorie deficit" + (cutLine ? " (" + cutLine + ")" : "") + ", daily steps and plenty of protein.</div>" +
           (b ? "" : '<button class="link" data-act="go-numbers" style="align-self:flex-start">Set your calories in Train ›</button>');
       }
       h += "</div>";
     }
     var marked = Object.keys(marks).filter(function (k) { return MUSCLE_MAP[k]; });
     if (marked.length) {
-      var builds = marked.filter(function (k) { return marks[k] === "build"; }), slims = marked.filter(function (k) { return marks[k] === "slim"; });
+      var builds = marked.filter(function (k) { return marks[k] === "build"; }), tones = marked.filter(function (k) { return marks[k] === "tone"; });
       h += '<div class="mfocus"><span class="label">Your focus</span>' +
         (builds.length ? '<div class="eqchips">' + builds.map(function (k) { return '<button class="eqchip on-build" data-act="mz" data-v="' + k + '">↑ ' + esc(MUSCLE_MAP[k][0]) + "</button>"; }).join("") + "</div>" : "") +
-        (slims.length ? '<div class="eqchips">' + slims.map(function (k) { return '<button class="eqchip on-slim" data-act="mz" data-v="' + k + '">↓ ' + esc(MUSCLE_MAP[k][0]) + "</button>"; }).join("") + "</div>" : "") +
+        (tones.length ? '<div class="eqchips">' + tones.map(function (k) { return '<button class="eqchip on-tone" data-act="mz" data-v="' + k + '">~ ' + esc(MUSCLE_MAP[k][0]) + " (tone)</button>"; }).join("") + "</div>" : "") +
         '<button class="btn" data-act="scan-to-goals" style="align-self:flex-start">Add to my workouts</button></div>';
     }
     h += "</div>";
@@ -2553,7 +2566,7 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     }
     else if (act === "mz") { ui.muscleSel = el.dataset.v === ui.muscleSel && el.tagName !== "BUTTON" ? null : el.dataset.v; render(); var md = $("mdetail"); if (md && ui.muscleSel) md.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
     else if (act === "mz-close") { ui.muscleSel = null; render(); }
-    else if (act === "mz-mark") { setMark(ui.muscleSel, el.dataset.v); toast(el.dataset.v ? "Marked: " + (el.dataset.v === "build" ? "build it up" : "slim it down") : "Mark cleared"); render(); }
+    else if (act === "mz-mark") { setMark(ui.muscleSel, el.dataset.v); toast(el.dataset.v ? "Marked: " + (el.dataset.v === "build" ? "build it up" : "tone it") : "Mark cleared"); render(); }
     else if (act === "map-sex") { ui.mapSex = el.dataset.v; render(); }
     else if (act === "map-side") { ui.mapSide = el.dataset.v; ui.muscleSel = null; render(); }
     else if (act === "cmp-side") { ui.cmpSide = el.dataset.v; render(); }
@@ -2562,12 +2575,16 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     else if (act === "ph-del") { ui.confirmDelPhotos = false; deletePhotos().then(function () { toast("Photos deleted"); render(); }); }
     else if (act === "go-numbers") { ui.tab = "train"; ui.trainSec = "plan"; ui.editBody = true; render(); window.scrollTo(0, 0); }
     else if (act === "scan-to-goals") {
-      var mk2 = scanMarks(), ids = [];
-      Object.keys(mk2).forEach(function (k) { var f2 = mk2[k] === "build" ? MUSCLE_MAP[k] && MUSCLE_MAP[k][2] : "toned"; if (f2 && ids.indexOf(f2) < 0) ids.push(f2); });
-      if (Object.keys(mk2).some(function (k) { return mk2[k] === "slim" && (k === "abs" || k === "obliques"); }) && ids.indexOf("waist") < 0) ids.push("waist");
+      var mk2 = scanMarks(), ids = [], toneIds = [];
+      Object.keys(mk2).forEach(function (k) {
+        var f2 = MUSCLE_MAP[k] && MUSCLE_MAP[k][2]; if (!f2) return;
+        if (mk2[k] === "build") { if (ids.indexOf(f2) < 0) ids.push(f2); }
+        else if (toneIds.indexOf(f2) < 0) toneIds.push(f2);
+      });
+      if (toneIds.length && ids.indexOf("toned") < 0) ids.push("toned");
       var bg2 = Object.assign({ date: shift(todayKey(), 84), focus: [], custom: [], startDate: todayKey() }, bodyGoal() || {});
       var merged = (bg2.focus || []).slice(); ids.forEach(function (x) { if (merged.indexOf(x) < 0) merged.push(x); });
-      bg2.focus = merged; data.profile = Object.assign({}, data.profile, { bodyGoal: bg2 }); saveProfile();
+      bg2.focus = merged; bg2.tone = toneIds.filter(function (x) { return merged.indexOf(x) < 0; }); data.profile = Object.assign({}, data.profile, { bodyGoal: bg2 }); saveProfile();
       toast("Added to your body goals"); ui.tab = "train"; ui.trainSec = "plan"; render(); window.scrollTo(0, 0);
     }
     else if (act === "cal-pick") {
