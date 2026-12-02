@@ -2131,112 +2131,55 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     return { id: id, name: m[0], focus: m[2], job: x.job, picks: x.picks, home: x.home, cue: x.cue, ev: tc ? tc.ev : "" };
   }
 
-  // Anatomical front/back figure, drawn on the left half and mirrored. Female proportions come from
-  // reshaping the same drawing: narrower shoulders and waist, wider hips, a different chest and hair.
-  var MUSCLE_HUE = { chest: "#e5534b", delts: "#9b6bd6", reardelts: "#9b6bd6", biceps: "#7cc24f", triceps: "#4b8fe0", forearms: "#d9a066",
-    abs: "#f2c037", obliques: "#e8a33a", traps: "#c76a8a", lats: "#3f8ed8", lowerback: "#5bb7a6", glutes: "#e05aa6",
-    quads: "#27b3a0", adductors: "#2fa6c9", hamstrings: "#78b843", calves: "#f08a3c" };
-  var BODY = {
-    // group: t = torso, a = arm, l = leg. Coordinates are "x,y" pairs on a 200 × 440 canvas, left half only.
-    silo: [
-      ["t", "M100,58 L91,58 Q86,63 74,65 Q60,67 56,78 Q54,92 62,100 Q68,106 70,114 Q72,142 76,168 Q71,190 72,208 Q76,224 100,234 Z"],
-      ["a", "M57,74 Q45,84 45,112 L45,142 Q52,149 61,144 L65,108 Q64,98 62,98 Z"],
-      ["a", "M45,140 Q39,168 39,196 Q44,205 50,203 Q56,176 61,144 Z"],
-      ["a", "M39,196 Q33,212 39,226 Q47,231 50,217 L50,201 Z"],
-      ["l", "M72,204 Q65,250 69,298 Q78,307 91,302 Q98,272 100,234 Q88,229 76,220 Z"],
-      ["l", "M69,298 Q65,330 71,362 L75,396 Q83,401 88,396 L90,360 Q96,330 91,302 Z"],
-      ["l", "M75,394 Q68,410 72,416 L92,416 Q94,404 88,394 Z"]
-    ],
-    front: [
-      ["traps", "t", "M91,58 Q86,63 74,66 Q86,68 95,73 Z"],
-      ["delts", "a", "M59,72 Q50,80 50,97 Q55,105 62,101 Q70,92 73,74 Q66,67 59,72 Z"],
-      ["chest", "t", "M98,74 Q86,71 74,74 Q65,84 66,99 Q76,111 98,108 Z", "M98,78 Q85,75 75,80 Q67,92 72,106 Q85,118 98,112 Z"],
-      ["biceps", "a", "M51,104 Q47,117 49,134 Q55,142 61,134 Q64,118 62,104 Q57,99 51,104 Z"],
-      ["forearms", "a", "M46,147 Q41,169 42,191 Q47,195 51,191 Q56,169 59,149 Q53,144 46,147 Z"],
-      ["obliques", "t", "M86,114 Q77,122 77,150 Q77,170 82,188 L87,188 Q84,150 86,114 Z"],
-      ["abs", "t", "M88,113 Q98,111 99,113 L99,128 Q93,130 88,128 Z"],
-      ["abs", "t", "M88,131 Q93,133 99,131 L99,146 Q93,148 88,146 Z"],
-      ["abs", "t", "M88,149 Q93,151 99,149 L99,164 Q93,166 88,164 Z"],
-      ["abs", "t", "M88,167 Q93,169 99,167 L99,194 Q93,190 89,184 Z"],
-      ["quads", "l", "M76,224 Q67,256 71,290 Q79,300 88,296 Q95,270 94,244 Q88,232 80,226 Z"],
-      ["adductors", "l", "M95,244 Q97,262 91,292 Q98,282 99,250 Q98,240 95,244 Z"],
-      ["calves", "l", "M72,314 Q68,336 74,360 Q79,363 82,357 Q82,334 80,314 Z"]
-    ],
-    back: [
-      ["traps", "t", "M100,52 Q92,59 75,67 Q90,76 100,122 Z"],
-      ["reardelts", "a", "M59,72 Q50,80 50,97 Q55,105 62,101 Q70,92 73,74 Q66,67 59,72 Z"],
-      ["triceps", "a", "M50,104 Q46,120 48,138 Q54,145 60,138 Q61,118 58,102 Q54,100 50,104 Z"],
-      ["forearms", "a", "M46,147 Q41,169 42,191 Q47,195 51,191 Q56,169 59,149 Q53,144 46,147 Z"],
-      ["lats", "t", "M71,100 Q70,132 80,164 L96,170 Q92,132 95,120 Q86,108 71,100 Z"],
-      ["lowerback", "t", "M91,150 Q89,172 87,192 L100,192 L100,156 Q95,158 91,150 Z"],
-      ["glutes", "l", "M76,200 Q69,216 75,233 Q88,241 99,235 L99,206 Q88,195 76,200 Z"],
-      ["hamstrings", "l", "M74,241 Q68,268 74,296 L94,296 Q98,270 98,243 Q86,238 74,241 Z"],
-      ["calves", "l", "M72,312 Q65,334 73,357 Q80,364 87,357 Q93,334 89,314 Q80,306 72,312 Z"]
-    ]
+  // Illustrated muscle charts (front and back in one image, 1254 × 1254), with tap areas in image pixels.
+  var CHARTS = {
+    male: { src: "assets/muscle-chart-male.webp", spots: {
+      traps: [["e", 340, 360, 22, 12], ["e", 410, 360, 22, 12], ["p", "875,300 805,370 840,420 875,560 910,420 945,370"]],
+      delts: [["e", 265, 405, 32, 45], ["e", 485, 400, 32, 45]],
+      chest: [["e", 330, 412, 52, 42], ["e", 420, 412, 52, 42]],
+      biceps: [["e", 258, 490, 22, 52], ["e", 492, 490, 22, 52]],
+      forearms: [["e", 235, 600, 20, 70], ["e", 515, 600, 20, 70], ["e", 730, 620, 20, 65], ["e", 1020, 620, 20, 65]],
+      abs: [["e", 375, 560, 45, 115]],
+      obliques: [["e", 310, 560, 14, 60], ["e", 440, 560, 14, 60]],
+      quads: [["e", 320, 760, 42, 105], ["e", 435, 760, 42, 105]],
+      adductors: [["e", 360, 720, 10, 50], ["e", 392, 720, 10, 50]],
+      calves: [["e", 305, 980, 28, 85], ["e", 440, 980, 28, 85], ["e", 815, 975, 35, 85], ["e", 935, 975, 35, 85]],
+      reardelts: [["e", 770, 405, 38, 42], ["e", 978, 405, 38, 42]],
+      lats: [["p", "780,440 860,450 870,560 850,600 790,500"], ["p", "970,440 890,450 880,560 900,600 960,500"]],
+      triceps: [["e", 750, 500, 24, 55], ["e", 1000, 500, 24, 55]],
+      lowerback: [["e", 875, 590, 30, 30]],
+      glutes: [["e", 830, 655, 50, 52], ["e", 918, 655, 50, 52]],
+      hamstrings: [["e", 820, 800, 30, 90], ["e", 925, 800, 30, 90]]
+    } },
+    female: { src: "assets/muscle-chart-female.webp", spots: {
+      traps: [["p", "875,310 810,370 845,420 875,520 905,420 940,370"]],
+      delts: [["e", 272, 405, 30, 40], ["e", 472, 400, 30, 40]],
+      chest: [["e", 325, 412, 48, 42], ["e", 415, 412, 48, 42]],
+      biceps: [["e", 258, 480, 25, 50], ["e", 485, 480, 25, 50]],
+      forearms: [["e", 230, 600, 20, 65], ["e", 510, 600, 20, 65], ["e", 730, 610, 20, 65], ["e", 1020, 610, 20, 65]],
+      abs: [["e", 370, 560, 45, 115]],
+      obliques: [["e", 310, 560, 14, 60], ["e", 430, 560, 14, 60]],
+      quads: [["e", 320, 750, 45, 100], ["e", 432, 750, 45, 100]],
+      adductors: [["e", 357, 720, 9, 50], ["e", 385, 720, 9, 50]],
+      calves: [["e", 300, 980, 28, 85], ["e", 440, 980, 28, 85], ["e", 815, 975, 35, 85], ["e", 935, 975, 35, 85]],
+      reardelts: [["e", 778, 400, 36, 40], ["e", 972, 395, 36, 40]],
+      lats: [["p", "790,430 865,440 868,560 850,590 800,480"], ["p", "960,430 885,440 882,560 900,590 950,480"]],
+      triceps: [["e", 760, 490, 22, 52], ["e", 995, 490, 22, 52]],
+      lowerback: [["e", 875, 585, 25, 25]],
+      glutes: [["e", 825, 660, 55, 55], ["e", 925, 660, 55, 55]],
+      hamstrings: [["e", 825, 800, 32, 85], ["e", 925, 800, 32, 85]]
+    } }
   };
-  function lerpK(pts, y) {
-    if (y <= pts[0][0]) return pts[0][1];
-    for (var i = 1; i < pts.length; i++) if (y <= pts[i][0]) { var a = pts[i - 1], b = pts[i]; return a[1] + (b[1] - a[1]) * (y - a[0]) / (b[0] - a[0]); }
-    return pts[pts.length - 1][1];
-  }
-  function shapeXY(g, female) {
-    if (!female) return function (x, y) { return [x, y]; };
-    if (g === "t") return function (x, y) { return [100 + (x - 100) * lerpK([[60, 1], [72, 0.9], [120, 0.9], [166, 0.84], [212, 1.08], [236, 1.04]], y), y]; };
-    if (g === "a") return function (x, y) { return [52 + (x - 52) * 0.88 + 4.5, y]; };
-    return function (x, y) { return [100 + (x - 100) * lerpK([[200, 1.08], [250, 1.06], [300, 1.0]], y), y]; };
-  }
-
-  // The illustrated muscle chart (male), with tap areas placed over each muscle in image pixels (1024 × 1024).
-  var CHART_MALE = "assets/muscle-chart-male.webp";
-  var CHART_SPOTS = {
-    traps: [["e", 276, 273, 16, 9], ["e", 324, 273, 16, 9], ["p", "720,255 655,300 690,330 720,400 750,330 785,300"]],
-    chest: [["e", 262, 328, 40, 35], ["e", 332, 328, 40, 35]],
-    delts: [["e", 206, 308, 28, 33], ["e", 392, 306, 28, 33]],
-    biceps: [["e", 211, 384, 19, 40], ["e", 401, 388, 18, 40]],
-    triceps: [["e", 196, 412, 9, 22], ["e", 616, 385, 18, 40], ["e", 824, 385, 18, 40]],
-    forearms: [["e", 192, 474, 17, 48], ["e", 422, 474, 17, 48], ["e", 598, 470, 17, 48], ["e", 842, 470, 17, 48]],
-    abs: [["e", 300, 458, 33, 82]],
-    obliques: [["e", 252, 470, 12, 46], ["e", 348, 470, 12, 46]],
-    quads: [["e", 257, 648, 32, 72], ["e", 349, 648, 32, 72]],
-    adductors: [["e", 289, 612, 9, 38], ["e", 312, 612, 9, 38]],
-    calves: [["e", 246, 800, 18, 55], ["e", 358, 800, 18, 55], ["e", 668, 792, 22, 55], ["e", 770, 792, 22, 55]],
-    reardelts: [["e", 628, 305, 30, 32], ["e", 808, 303, 30, 32]],
-    lats: [["p", "650,345 708,338 714,470 690,488 642,385"], ["p", "790,345 732,338 726,470 750,488 798,385"]],
-    lowerback: [["e", 720, 495, 24, 28]],
-    glutes: [["e", 682, 545, 38, 40], ["e", 758, 545, 38, 40]],
-    hamstrings: [["e", 680, 660, 24, 70], ["e", 760, 660, 24, 70]]
-  };
-  function chartSvg(marks, sel) {
-    var shapes = "";
-    Object.keys(CHART_SPOTS).forEach(function (id) {
+  function chartSvg(sex, marks, sel) {
+    var C = CHARTS[sex], shapes = "";
+    Object.keys(C.spots).forEach(function (id) {
       var cls = "hs" + (marks[id] ? " m-" + marks[id] : "") + (sel === id ? " sel" : ""), a = ' class="' + cls + '" data-act="mz" data-v="' + id + '"', t = "<title>" + esc(MUSCLE_MAP[id][0]) + "</title>";
-      CHART_SPOTS[id].forEach(function (sp) {
-        shapes += sp[0] === "e" ? '<ellipse' + a + ' cx="' + sp[1] + '" cy="' + sp[2] + '" rx="' + sp[3] + '" ry="' + sp[4] + '">' + t + "</ellipse>" : '<polygon' + a + ' points="' + sp[1] + '">' + t + "</polygon>";
+      C.spots[id].forEach(function (sp) {
+        shapes += sp[0] === "e" ? "<ellipse" + a + ' cx="' + sp[1] + '" cy="' + sp[2] + '" rx="' + sp[3] + '" ry="' + sp[4] + '">' + t + "</ellipse>" : "<polygon" + a + ' points="' + sp[1] + '">' + t + "</polygon>";
       });
     });
-    return '<svg class="chartmap" viewBox="0 118 1024 906" role="img" aria-label="Muscle chart, front and back. Tap a muscle.">' +
-      '<image href="' + CHART_MALE + '" x="0" y="0" width="1024" height="1024"/>' + shapes + "</svg>";
-  }
-
-  function mapD(d, fn) { return d.replace(/(-?[\d.]+),(-?[\d.]+)/g, function (m, x, y) { var p = fn(+x, +y); return p[0].toFixed(1) + "," + p[1].toFixed(1); }); }
-  function bodySvg(side, marks, sel, female) {
-    var sil = "", mus = "", hair = female
-      ? '<path class="hair" d="M100,9 Q78,10 80,38 Q79,58 72,68 Q86,64 90,52 L110,52 Q114,64 128,68 Q121,58 120,38 Q122,10 100,9 Z"/>'
-      : '<path class="hair" d="M100,10 Q82,11 83,30 Q88,20 100,19 Q112,20 117,30 Q118,11 100,10 Z"/>';
-    BODY.silo.forEach(function (s) { var d = mapD(s[1], shapeXY(s[0], female)); sil += '<path d="' + d + '"/><path d="' + mapD(d, function (x, y) { return [200 - x, y]; }) + '"/>'; });
-    var head = '<ellipse cx="100" cy="33" rx="' + (female ? 15.5 : 16.5) + '" ry="20"/><path d="M92,50 L108,50 L109,62 L91,62 Z"/>';
-    BODY[side].forEach(function (m) {
-      var id = m[0], src = female && m[3] ? m[3] : m[2], d = mapD(src, shapeXY(m[1], female));
-      var cls = "mz" + (marks[id] ? " m-" + marks[id] : "") + (sel === id ? " sel" : "");
-      var attrs = ' class="' + cls + '" style="--mc:' + (MUSCLE_HUE[id] || "#ff8a3d") + '" data-act="mz" data-v="' + id + '"';
-      mus += '<path' + attrs + ' d="' + d + '"><title>' + esc(MUSCLE_MAP[id][0]) + "</title></path>";
-      mus += '<path' + attrs + ' d="' + mapD(d, function (x, y) { return [200 - x, y]; }) + '"><title>' + esc(MUSCLE_MAP[id][0]) + "</title></path>";
-    });
-    var lines = side === "front"
-      ? '<path class="def" d="M100,110 L100,196"/>'
-      : '<path class="def" d="M100,120 L100,196"/>';
-    return '<svg class="bodymap" viewBox="28 2 144 420" role="img" aria-label="' + (female ? "Female" : "Male") + " " + side + ' muscle map. Tap a muscle.">' +
-      '<g class="silo">' + head + sil + "</g>" + (side === "back" ? "" : "") + hair + mus + lines + "</svg>";
+    return '<svg class="chartmap" viewBox="60 100 1134 1154" role="img" aria-label="' + (sex === "female" ? "Female" : "Male") + ' muscle chart, front and back. Tap a muscle.">' +
+      '<image href="' + C.src + '" x="0" y="0" width="1254" height="1254"/>' + shapes + "</svg>";
   }
 
   // ---- on-device photo store ----
@@ -2323,11 +2266,10 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     // Muscle map
     var side = ui.mapSide || "front", marks = scanMarks(), sel = ui.muscleSel;
     h += '<div class="panel"><div class="panel-head"><h2>Muscle map</h2><span class="label">' + (sel ? esc(MUSCLE_MAP[sel][0]) : "Tap a muscle") + "</span></div>" +
-      '<div class="row" style="gap:8px">' + (mapFemale() ? '<div class="seg3 two" style="flex:1"><button data-act="map-side" data-v="front" aria-selected="' + (side === "front") + '">Front</button><button data-act="map-side" data-v="back" aria-selected="' + (side === "back") + '">Back</button></div>' : "") +
+      '<div class="row" style="gap:8px">' +
       '<div class="seg3 two" style="flex:1"><button data-act="map-sex" data-v="m" aria-selected="' + !mapFemale() + '">Male</button><button data-act="map-sex" data-v="f" aria-selected="' + mapFemale() + '">Female</button></div></div>' +
-      '<p class="note" style="margin:0">Compare with your photos, then tap a muscle to see how to build it up or slim down around it.</p>' +
-      '<div class="mapwrap">' + (mapFemale() ? bodySvg(side, marks, sel, true) : chartSvg(marks, sel)) + "</div>" +
-      (mapFemale() ? '<p class="note" style="margin:0">The illustrated female chart isn\'t ready yet, so this is a simplified female figure. Every muscle works the same way.</p>' : "") +
+      '<p class="note" style="margin:0">Front on the left, back on the right. Compare with your photos, then tap a muscle to see how to build it up or slim down around it.</p>' +
+      '<div class="mapwrap">' + chartSvg(mapFemale() ? "female" : "male", marks, sel) + "</div>" +
       '<div class="legend"><span><i class="lg build"></i>Build</span><span><i class="lg slim"></i>Slim</span><span><i class="lg none"></i>Not marked</span></div>';
     var mi = sel && muscleInfo(sel);
     if (mi) {
