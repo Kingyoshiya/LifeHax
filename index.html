@@ -296,6 +296,36 @@ textarea { min-height: 110px; resize: vertical; }
 .rung.done .rn { background: var(--ember); color: #fff; border-color: var(--ember); }
 .rung.cur { border-color: var(--ember); }
 .rung.sel { border-color: var(--ember-hi); box-shadow: 0 0 14px rgba(255,106,19,0.45); background: rgba(255,106,19,0.1); }
+.hstats { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+.hstats div { border: 1px solid var(--line); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hstats .wide { grid-column: 1 / -1; }
+.pslots { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+.pslot { display: flex; flex-direction: column; gap: 6px; align-items: stretch; min-width: 0; }
+.pslot img, .pempty { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 10px; border: 1px solid var(--line-strong); background: #000; max-width: 100%; }
+.pempty { display: grid; place-content: center; justify-items: center; gap: 6px; color: var(--dim); font-size: 0.85rem; border-style: dashed; }
+.pempty svg { width: 34px; height: 34px; }
+.plabel { text-align: center; cursor: pointer; font-size: 0.85rem; padding: 8px; }
+.tips summary { cursor: pointer; }
+.tips ul { margin-top: 8px; }
+.compare { display: flex; flex-direction: column; gap: 8px; }
+.seg3.two { grid-template-columns: repeat(2, minmax(0,1fr)); }
+.seg3.three { grid-template-columns: repeat(3, minmax(0,1fr)); }
+.mapwrap { display: flex; justify-content: center; }
+.bodymap { width: 100%; max-width: 260px; height: auto; }
+.bodymap .silo path, .bodymap .silo circle { fill: rgba(255,255,255,0.05); stroke: rgba(255,255,255,0.12); stroke-width: 1; }
+.bodymap .mz { fill: rgba(255,138,61,0.12); stroke: rgba(255,138,61,0.55); stroke-width: 1; cursor: pointer; transition: fill .15s; }
+.bodymap .mz:hover { fill: rgba(255,138,61,0.3); }
+.bodymap .mz.m-build { fill: rgba(255,106,19,0.75); }
+.bodymap .mz.m-slim { fill: rgba(127,209,201,0.6); stroke: #7fd1c9; }
+.bodymap .mz.sel { stroke: #fff; stroke-width: 2; }
+.legend .lg { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; border: 1px solid var(--ember); }
+.legend .lg.build { background: rgba(255,106,19,0.75); }
+.legend .lg.slim { background: rgba(127,209,201,0.6); border-color: #7fd1c9; }
+.legend .lg.none { background: rgba(255,138,61,0.12); }
+.mdetail { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
+.mfocus { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
+.eqchip.on-build { border-color: var(--ember); color: var(--ember-hi); }
+.eqchip.on-slim { border-color: #7fd1c9; color: #7fd1c9; }
 .goalrow { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 12px; align-items: center; }
 .goalrow > div:not(.gbar) { display: flex; flex-direction: column; }
 .gbar { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -359,8 +389,8 @@ nav.tabs {
   padding-bottom: env(safe-area-inset-bottom, 0px);
   padding-left: max(8px, env(safe-area-inset-left, 0px)); padding-right: max(8px, env(safe-area-inset-right, 0px));
 }
-nav.tabs .inner { max-width: 480px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); }
-nav.tabs button { background: none; border: 0; padding: 10px 0 12px; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--dim); font-family: var(--mono); font-size: 0.62rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+nav.tabs .inner { max-width: 480px; margin: 0 auto; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+nav.tabs button { background: none; border: 0; padding: 10px 0 12px; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--dim); font-family: var(--mono); font-size: 0.56rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
 nav.tabs button svg { width: 22px; height: 22px; }
 nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 10px rgba(255,106,19,0.6); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
@@ -838,7 +868,7 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
       loaded = false; store = null; ui = { tab: "quests", date: todayKey(), editing: false, confirmGoal: null, confirmRetake: false };
       if (!user) { draftKey = "ledger-scan-draft"; mode = "login"; auth.busy = false; render(); return; }
       auth.email = user.email || ""; auth.user = displayUser(user.email); auth.msg = ""; auth.busy = false;
-      draftKey = "ledger-scan-draft-" + user.uid;
+      draftKey = "ledger-scan-draft-" + user.uid; photoList = null;
       mode = "loading"; render();
       var col = fb.F.collection(fb.db, "users", user.uid, "data");
       store = { save: function (docId, body) { return fb.F.setDoc(fb.F.doc(col, docId), body); } };
@@ -2071,8 +2101,184 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     return h;
   }
 
+  /* ================= health: body scan ================= */
+  // Photos stay on this device (IndexedDB). Only muscle marks sync to the account.
+  var MUSCLE_MAP = {
+    chest: ["Chest", "Chest", "chest"], delts: ["Shoulders", "Shoulders", "shoulders"], biceps: ["Biceps", "Biceps", "arms"],
+    triceps: ["Triceps", "Triceps", "arms"], forearms: ["Forearms", "Forearms and grip", null], abs: ["Abs", "Abs and core", "abs"],
+    obliques: ["Obliques", null, "abs"], quads: ["Quads", "Quads", "legs"], hamstrings: ["Hamstrings", "Hamstrings", "legs"],
+    glutes: ["Glutes", "Glutes", "glutes"], calves: ["Calves", "Calves", "calves"], lats: ["Lats", "Lats", "backwide"],
+    traps: ["Traps & upper back", "Upper back and traps", "backdef"], lowerback: ["Lower back", null, "posture"], reardelts: ["Rear delts", null, "posture"]
+  };
+  var MUSCLE_EXTRA = {
+    obliques: { job: "Twist and bend the torso sideways, and keep your midsection stable.", picks: [["Pallof press", "Anti-rotation core strength; easy to load with a cable or band."], ["Side plank", "Holds the obliques under tension. Add a raised leg to progress."], ["Cable woodchop", "Rotational strength through the whole trunk."]], home: "Side planks, bicycle crunches, band Pallof presses.", cue: "Brace like you're about to be punched, then move slowly." },
+    lowerback: { job: "Keeps your spine upright and extends the hips with the glutes. Strong spinal erectors protect your back.", picks: [["Back extension", "Direct work for the lower back and glutes."], ["Romanian deadlift", "Trains the whole back chain at long muscle length."], ["Bird dog", "Low-load control drill, great for posture and warm-ups."]], home: "Superman holds, bird dogs, single-leg RDLs, glute bridges.", cue: "Move from the hips with a neutral spine, never round under load." },
+    reardelts: { job: "Pull the arms back and help hold the shoulders in a healthy position. Often under-trained.", picks: [["Reverse fly or rear-delt machine", "Isolates the rear delts."], ["Face pull", "Rear delts, mid traps and rotator cuff together."], ["Wide-grip row (elbows out)", "Heavier compound option."]], home: "Band pull-aparts, bent-over dumbbell reverse flies, prone Y-T-W raises.", cue: "Lead with the elbows and keep the shrug out of it." }
+  };
+  function muscleInfo(id) {
+    var m = MUSCLE_MAP[id]; if (!m) return null;
+    var tc = m[1] && TC_MUSCLES.filter(function (x) { return x.name === m[1]; })[0];
+    var x = tc || MUSCLE_EXTRA[id];
+    return { id: id, name: m[0], focus: m[2], job: x.job, picks: x.picks, home: x.home, cue: x.cue, ev: tc ? tc.ev : "" };
+  }
+
+  // Stylized front/back figure. Left-side shapes are mirrored for the right side.
+  function bodySvg(side, marks, sel) {
+    function z(id, shape, mirror) {
+      var cls = "mz" + (marks[id] ? " m-" + marks[id] : "") + (sel === id ? " sel" : "");
+      var tag = shape.replace(/^<(path|ellipse) /, function (all, t) { return "<" + t + ' class="' + cls + '" data-act="mz" data-v="' + id + '" '; });
+      return tag + (mirror ? '<g transform="translate(200,0) scale(-1,1)">' + tag + "</g>" : "");
+    }
+    var base = '<g class="silo"><circle cx="100" cy="28" r="17"/><path d="M92 44h16v12H92z"/>' +
+      '<path d="M70 62 Q100 54 130 62 L138 78 L134 180 Q130 196 126 200 L74 200 Q70 196 66 180 L62 78 Z"/>' +
+      '<path d="M62 72 Q48 80 48 104 L42 172 Q40 184 46 190 L54 190 Q58 182 58 172 L66 110 Z"/><path d="M138 72 Q152 80 152 104 L158 172 Q160 184 154 190 L146 190 Q142 182 142 172 L134 110 Z"/>' +
+      '<path d="M74 196 Q66 250 72 300 L74 380 Q72 396 80 400 L92 400 Q96 392 94 380 L98 300 Q102 250 100 206 Z"/><path d="M126 196 Q134 250 128 300 L126 380 Q128 396 120 400 L108 400 Q104 392 106 380 L102 300 Q98 250 100 206 Z"/></g>';
+    var s = "";
+    if (side === "front") {
+      s += z("traps", '<path d="M92 56 L72 66 L92 66 Z"/>', true);
+      s += z("delts", '<ellipse cx="66" cy="80" rx="12" ry="15"/>', true);
+      s += z("chest", '<path d="M98 68 Q80 64 74 80 Q76 100 98 102 Z"/>', true);
+      s += z("biceps", '<ellipse cx="57" cy="114" rx="8" ry="19"/>', true);
+      s += z("forearms", '<ellipse cx="50" cy="156" rx="7" ry="21"/>', true);
+      s += z("abs", '<path d="M86 106 H114 Q116 140 112 176 Q100 184 88 176 Q84 140 86 106 Z"/>', false);
+      s += z("obliques", '<path d="M84 108 Q72 132 76 172 L86 176 Q82 140 84 108 Z"/>', true);
+      s += z("quads", '<path d="M80 204 Q70 248 78 294 L96 294 Q101 248 98 208 Z"/>', true);
+      s += z("calves", '<path d="M76 316 Q72 346 80 372 L90 372 Q96 346 92 316 Z"/>', true);
+    } else {
+      s += z("traps", '<path d="M100 50 L76 68 L100 112 L124 68 Z"/>', false);
+      s += z("reardelts", '<ellipse cx="66" cy="80" rx="12" ry="15"/>', true);
+      s += z("triceps", '<ellipse cx="57" cy="114" rx="8" ry="19"/>', true);
+      s += z("forearms", '<ellipse cx="50" cy="156" rx="7" ry="21"/>', true);
+      s += z("lats", '<path d="M80 92 Q66 110 74 152 L94 162 L97 116 Z"/>', true);
+      s += z("lowerback", '<path d="M88 152 H112 L114 184 H86 Z"/>', false);
+      s += z("glutes", '<ellipse cx="86" cy="208" rx="15" ry="17"/>', true);
+      s += z("hamstrings", '<path d="M78 230 Q72 262 80 296 L96 296 Q100 262 98 232 Z"/>', true);
+      s += z("calves", '<ellipse cx="85" cy="336" rx="10" ry="27"/>', true);
+    }
+    return '<svg class="bodymap" viewBox="30 4 140 404" role="img" aria-label="' + (side === "front" ? "Front" : "Back") + ' muscle map. Tap a muscle.">' + base + s + "</svg>";
+  }
+
+  // ---- on-device photo store ----
+  var photoDb = null, photoUrls = {}, photoList = null;
+  function pdb() {
+    if (photoDb) return photoDb;
+    photoDb = new Promise(function (res, rej) {
+      try { var r = indexedDB.open("lifehax-photos", 1); r.onupgradeneeded = function () { r.result.createObjectStore("photos", { keyPath: "id" }); };
+        r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); }; } catch (e) { rej(e); }
+    });
+    return photoDb;
+  }
+  function photoOwner() { return draftKey; }
+  function pTx(mode, fn) { return pdb().then(function (db) { return new Promise(function (res, rej) { var tx = db.transaction("photos", mode), st = tx.objectStore("photos"), out = fn(st); tx.oncomplete = function () { res(out && out.result !== undefined ? out.result : out); }; tx.onerror = function () { rej(tx.error); }; }); }); }
+  function loadPhotos() {
+    return pTx("readonly", function (st) { return st.getAll(); }).then(function (all) {
+      photoList = (all || []).filter(function (p) { return p.owner === photoOwner(); }).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+      return photoList;
+    }).catch(function () { photoList = []; return photoList; });
+  }
+  function urlFor(p) { if (!photoUrls[p.id]) photoUrls[p.id] = URL.createObjectURL(p.blob); return photoUrls[p.id]; }
+  function shrink(file) {
+    return new Promise(function (res, rej) {
+      var img = new Image(), u = URL.createObjectURL(file);
+      img.onload = function () { var max = 1000, sc = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas");
+        c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(u); c.toBlob(function (b) { b ? res(b) : rej(new Error("encode")); }, "image/jpeg", 0.82); };
+      img.onerror = function () { URL.revokeObjectURL(u); rej(new Error("That file isn't an image this browser can open.")); };
+      img.src = u;
+    });
+  }
+  function savePhoto(side, file) {
+    return shrink(file).then(function (blob) {
+      var d = todayKey(), id = photoOwner() + "|" + d + "|" + side;
+      if (photoUrls[id]) { URL.revokeObjectURL(photoUrls[id]); delete photoUrls[id]; }
+      return pTx("readwrite", function (st) { st.put({ id: id, owner: photoOwner(), date: d, side: side, blob: blob }); });
+    }).then(loadPhotos);
+  }
+  function deletePhotos() {
+    var mine = (photoList || []).map(function (p) { return p.id; });
+    return pTx("readwrite", function (st) { mine.forEach(function (id) { st.delete(id); }); }).then(function () { mine.forEach(function (id) { if (photoUrls[id]) URL.revokeObjectURL(photoUrls[id]); delete photoUrls[id]; }); return loadPhotos(); });
+  }
+
+  function scanMarks() { return (data.profile && data.profile.scan && data.profile.scan.marks) || {}; }
+  function setMark(id, val) {
+    var marks = Object.assign({}, scanMarks()); if (!val || marks[id] === val) delete marks[id]; else marks[id] = val;
+    data.profile = Object.assign({}, data.profile || {}, { scan: { marks: marks, updated: todayKey() } }); saveProfile();
+  }
+
+  function viewHealth() {
+    var h = "", t = todayKey();
+    // Summary
+    var a1 = weighAvg(0, 7), moods = [], energies = [], wk = 0;
+    for (var i = 0; i < 7; i++) { var dd = day(shift(t, -i)); if (dd.mood) moods.push(dd.mood); if (dd.energy) energies.push(dd.energy); if (dd.workout || (dd.skills && dd.skills.length)) wk++; }
+    var avg = function (x) { return x.length ? (x.reduce(function (p, c) { return p + c; }, 0) / x.length).toFixed(1) : "–"; };
+    var pl = data.profile && data.profile.plan;
+    h += '<div class="panel"><div class="panel-head"><h2>This week</h2><span class="label">Last 7 days</span></div><div class="hstats">' +
+      '<div><span class="label">Weight avg</span><span class="val">' + (a1 ? a1.avg.toFixed(1) + " lb" : "–") + "</span></div>" +
+      '<div><span class="label">Training days</span><span class="val">' + wk + "</span></div>" +
+      '<div><span class="label">Mood</span><span class="val">' + avg(moods) + (moods.length ? "/5" : "") + "</span></div>" +
+      '<div><span class="label">Energy</span><span class="val">' + avg(energies) + (energies.length ? "/5" : "") + "</span></div>" +
+      (pl && pl.sleep ? '<div class="wide"><span class="label">Sleep window</span><span class="val">' + esc(pl.sleep.bed) + " – " + esc(pl.sleep.wake) + "</span></div>" : "") + "</div></div>";
+
+    // Photos
+    var list = photoList;
+    var dates = list ? list.map(function (p) { return p.date; }).filter(function (d, i, arr) { return arr.indexOf(d) === i; }) : [];
+    var latest = dates[dates.length - 1], first = dates[0];
+    function pick(d, side) { return (list || []).filter(function (p) { return p.date === d && p.side === side; })[0]; }
+    function slot(side) {
+      var p = latest && pick(latest, side);
+      return '<div class="pslot">' + (p ? '<img src="' + urlFor(p) + '" alt="' + side + ' photo from ' + esc(fmtShort(p.date)) + '">' : '<div class="pempty">' + ic("people") + "<span>" + (side === "front" ? "Front" : "Back") + "</span></div>") +
+        '<label class="btn line plabel" for="ph-' + side + '">' + (p ? "Retake " : "Add ") + side + '</label><input type="file" accept="image/*" id="ph-' + side + '" data-side="' + side + '" hidden></div>';
+    }
+    h += '<div class="panel lit"><div class="hud-frame brk" style="position:absolute;inset:-5px;pointer-events:none"></div><div class="panel-head"><h2>Body scan</h2><span class="label">' + (latest ? "Latest " + esc(fmtShort(latest)) : "No scan yet") + "</span></div>" +
+      (list === null ? '<p class="note" style="margin:0">Loading your photos…</p>' : '<div class="pslots">' + slot("front") + slot("back") + "</div>") +
+      '<p class="note" style="margin:0"><b>Private:</b> photos stay on this phone only. They are never uploaded or shared, and won\'t appear on your other devices.</p>' +
+      (ui.photoErr ? '<p class="note warn" style="margin:0">' + esc(ui.photoErr) + "</p>" : "") +
+      '<details class="tips"><summary class="label">Tips for photos you can compare</summary><ul class="plain note"><li>Same spot, same lighting, same time of day (morning works best).</li><li>Phone at chest height, about 2 metres away, whole body in frame.</li><li>Stand relaxed, arms slightly out from your sides.</li><li>Fitted clothes or swimwear so muscle outlines show.</li><li>Retake every 2–4 weeks. Changes are slow; weekly photos mostly show noise.</li></ul></details>' +
+      (first && latest && first !== latest ? '<div class="compare"><span class="label">Progress: ' + esc(fmtShort(first)) + " vs " + esc(fmtShort(latest)) + '</span><div class="seg3 two"><button data-act="cmp-side" data-v="front" aria-selected="' + ((ui.cmpSide || "front") === "front") + '">Front</button><button data-act="cmp-side" data-v="back" aria-selected="' + (ui.cmpSide === "back") + '">Back</button></div>' +
+        '<div class="pslots">' + [first, latest].map(function (d) { var p = pick(d, ui.cmpSide || "front"); return '<div class="pslot">' + (p ? '<img src="' + urlFor(p) + '" alt="">' : '<div class="pempty"><span>No photo</span></div>') + '<span class="note mono">' + esc(fmtShort(d)) + "</span></div>"; }).join("") + "</div></div>" : "") +
+      (list && list.length ? (ui.confirmDelPhotos ? '<div class="row"><button class="btn danger" data-act="ph-del">Delete all my photos</button><button class="btn line" data-act="ph-del-cancel">Keep them</button></div>' : '<button class="link" data-act="ph-del-ask" style="align-self:flex-start">Delete photos from this phone</button>') : "") + "</div>";
+
+    // Muscle map
+    var side = ui.mapSide || "front", marks = scanMarks(), sel = ui.muscleSel;
+    h += '<div class="panel"><div class="panel-head"><h2>Muscle map</h2><div class="seg3 two" style="width:140px"><button data-act="map-side" data-v="front" aria-selected="' + (side === "front") + '">Front</button><button data-act="map-side" data-v="back" aria-selected="' + (side === "back") + '">Back</button></div></div>' +
+      '<p class="note" style="margin:0">Compare with your photos, then tap a muscle to see how to build it up or slim down around it.</p>' +
+      '<div class="mapwrap">' + bodySvg(side, marks, sel) + "</div>" +
+      '<div class="legend"><span><i class="lg build"></i>Build</span><span><i class="lg slim"></i>Slim</span><span><i class="lg none"></i>Not marked</span></div>';
+    var mi = sel && muscleInfo(sel);
+    if (mi) {
+      var mk = marks[sel], b = data.profile && data.profile.body, acc = arr(data.profile && data.profile.answers && data.profile.answers.access);
+      var gym = acc.indexOf("gym") >= 0;
+      h += '<div class="mdetail" id="mdetail"><div class="panel-head"><h2>' + esc(mi.name) + '</h2><button class="link" data-act="mz-close">Close</button></div><p class="note" style="margin:0">' + esc(mi.job) + "</p>" +
+        '<div class="seg3 three"><button data-act="mz-mark" data-v="build" aria-selected="' + (mk === "build") + '">Build it up</button><button data-act="mz-mark" data-v="slim" aria-selected="' + (mk === "slim") + '">Slim it down</button><button data-act="mz-mark" data-v="" aria-selected="' + (!mk) + '">Happy with it</button></div>';
+      if (mk !== "slim") {
+        h += '<span class="label">Build it up' + (gym ? " · at the gym" : "") + '</span><ol class="picks">' + mi.picks.slice(0, 3).map(function (p, j) { return '<li><span class="rk' + (j < 2 ? " top" : "") + '">' + (j + 1) + "</span><div><b>" + esc(p[0]) + '</b><span class="why">' + esc(p[1]) + "</span></div></li>"; }).join("") + "</ol>" +
+          '<div class="kv"><div><span class="label">At home</span><span class="note">' + esc(mi.home) + '</span></div><div><span class="label">Form cue</span><span class="note">' + esc(mi.cue) + "</span></div></div>" +
+          '<p class="note" style="margin:0">To grow it: 10–20 hard sets a week across 2 sessions, 6–20 reps, and add weight or reps over time.</p>';
+      }
+      if (mk === "slim" || !mk) {
+        var cutLine = "";
+        if (b && b.sex) { var rc = tcCalc({ sex: b.sex, age: +b.age, ft: +b.ft, inch: +b.inch, lb: +b.lb, act: +b.act, goal: "cut", exp: b.exp }); cutLine = " For you that's about <b class=\"mono\">" + n0(rc.kcal) + " kcal</b> a day."; }
+        h += '<div class="ev"><span class="label">Slimming down an area</span>You can\'t burn fat from one spot: crunches don\'t burn belly fat and arm work doesn\'t burn arm fat. Fat comes off your whole body when you eat a little under maintenance, and your genes decide the order. What works: a small calorie deficit (0.5–1% of body weight a week)' + (cutLine ? "." + cutLine : ".") + " Add daily steps, keep lifting so you keep muscle, and train " + esc(mi.name.toLowerCase()) + " to firm up the shape underneath.</div>" +
+          (b ? "" : '<button class="link" data-act="go-numbers" style="align-self:flex-start">Set your calories in Train ›</button>');
+      }
+      h += "</div>";
+    }
+    var marked = Object.keys(marks).filter(function (k) { return MUSCLE_MAP[k]; });
+    if (marked.length) {
+      var builds = marked.filter(function (k) { return marks[k] === "build"; }), slims = marked.filter(function (k) { return marks[k] === "slim"; });
+      h += '<div class="mfocus"><span class="label">Your focus</span>' +
+        (builds.length ? '<div class="eqchips">' + builds.map(function (k) { return '<button class="eqchip on-build" data-act="mz" data-v="' + k + '">↑ ' + esc(MUSCLE_MAP[k][0]) + "</button>"; }).join("") + "</div>" : "") +
+        (slims.length ? '<div class="eqchips">' + slims.map(function (k) { return '<button class="eqchip on-slim" data-act="mz" data-v="' + k + '">↓ ' + esc(MUSCLE_MAP[k][0]) + "</button>"; }).join("") + "</div>" : "") +
+        '<button class="btn" data-act="scan-to-goals" style="align-self:flex-start">Add to my workouts</button></div>';
+    }
+    h += "</div>";
+    h += '<p class="note" style="margin:0">Photos and this map are for tracking your own progress. They can\'t measure body fat or health. If you have pain, an injury or a medical condition, check with a doctor before changing how you train or eat.</p>';
+    if (list === null) loadPhotos().then(function () { if (ui.tab === "health") render(); });
+    return h;
+  }
+
   /* ================= render ================= */
-  var TABS = [["quests", "Quests", "flag"], ["missions", "Missions", "target"], ["train", "Train", "dumbbell"], ["log", "Log", "log"], ["status", "Status", "bars"]];
+  var TABS = [["quests", "Quests", "flag"], ["missions", "Missions", "target"], ["train", "Train", "dumbbell"], ["health", "Health", "heart"], ["log", "Log", "log"], ["status", "Status", "bars"]];
   function render() {
     var root = $("root"), tabs = $("tabs");
     if (mode !== "scan" && mode !== "unlock" && mode !== "intro" && mode !== "login") stopScramble();
@@ -2098,7 +2304,7 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
       return;
     }
     root.innerHTML = appHud() + '<div class="note" id="status"' + (statusMsg ? "" : " hidden") + ">" + esc(statusMsg) + "</div>" +
-      ({ quests: viewQuests, missions: viewMissions, train: viewTrain, log: viewLog, status: viewStatus })[ui.tab]();
+      ({ quests: viewQuests, missions: viewMissions, train: viewTrain, health: viewHealth, log: viewLog, status: viewStatus })[ui.tab]();
     if (statusWarn) $("status").className = "note warn";
     var n = $("note"); if (n) n.value = day(ui.date).note || "";
     if (sess && sess.resting && ui.tab === "train") tickRest();
@@ -2224,7 +2430,9 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
   var answering = false;
   document.addEventListener("click", function (e) {
     var tab = e.target.closest("nav.tabs button");
-    if (tab) { ui.tab = tab.dataset.tab; ui.confirmGoal = null; ui.confirmRetake = false; ui.editing = false; render(); window.scrollTo(0, 0); return; }
+    if (tab) { ui.tab = tab.dataset.tab; ui.confirmGoal = null; ui.confirmRetake = false; ui.editing = false; render(); window.scrollTo(0, 0);
+      if (ui.tab === "health" && photoList !== null) loadPhotos().then(function () { if (ui.tab === "health") render(); });
+      return; }
     var el = e.target.closest("[data-act]");
     if (!el || el.tagName === "INPUT" || el.disabled) return;
     var act = el.dataset.act, id = el.dataset.id;
@@ -2313,6 +2521,24 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
       data.profile = Object.assign({}, data.profile || {}, { homeEq: cur.length ? cur : ["nothing"] }); saveProfile(); ui.eqOpen = true; render();
       var bx = document.querySelector("details.eqbox"); if (bx) bx.open = true;
     }
+    else if (act === "mz") { ui.muscleSel = el.dataset.v === ui.muscleSel && el.tagName !== "BUTTON" ? null : el.dataset.v; render(); var md = $("mdetail"); if (md && ui.muscleSel) md.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+    else if (act === "mz-close") { ui.muscleSel = null; render(); }
+    else if (act === "mz-mark") { setMark(ui.muscleSel, el.dataset.v); toast(el.dataset.v ? "Marked: " + (el.dataset.v === "build" ? "build it up" : "slim it down") : "Mark cleared"); render(); }
+    else if (act === "map-side") { ui.mapSide = el.dataset.v; ui.muscleSel = null; render(); }
+    else if (act === "cmp-side") { ui.cmpSide = el.dataset.v; render(); }
+    else if (act === "ph-del-ask") { ui.confirmDelPhotos = true; render(); }
+    else if (act === "ph-del-cancel") { ui.confirmDelPhotos = false; render(); }
+    else if (act === "ph-del") { ui.confirmDelPhotos = false; deletePhotos().then(function () { toast("Photos deleted"); render(); }); }
+    else if (act === "go-numbers") { ui.tab = "train"; ui.trainSec = "plan"; ui.editBody = true; render(); window.scrollTo(0, 0); }
+    else if (act === "scan-to-goals") {
+      var mk2 = scanMarks(), ids = [];
+      Object.keys(mk2).forEach(function (k) { var f2 = mk2[k] === "build" ? MUSCLE_MAP[k] && MUSCLE_MAP[k][2] : "toned"; if (f2 && ids.indexOf(f2) < 0) ids.push(f2); });
+      if (Object.keys(mk2).some(function (k) { return mk2[k] === "slim" && (k === "abs" || k === "obliques"); }) && ids.indexOf("waist") < 0) ids.push("waist");
+      var bg2 = Object.assign({ date: shift(todayKey(), 84), focus: [], custom: [], startDate: todayKey() }, bodyGoal() || {});
+      var merged = (bg2.focus || []).slice(); ids.forEach(function (x) { if (merged.indexOf(x) < 0) merged.push(x); });
+      bg2.focus = merged; data.profile = Object.assign({}, data.profile, { bodyGoal: bg2 }); saveProfile();
+      toast("Added to your body goals"); ui.tab = "train"; ui.trainSec = "plan"; render(); window.scrollTo(0, 0);
+    }
     else if (act === "cal-pick") {
       var ck = el.dataset.k, cv = el.dataset.v, on3 = el.getAttribute("aria-pressed") === "true";
       el.setAttribute("aria-pressed", String(!on3)); var bx3 = el.querySelector(".box"); if (bx3) bx3.innerHTML = on3 ? "" : ic("check");
@@ -2371,6 +2597,13 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
 
   document.addEventListener("change", function (e) {
     var el = e.target;
+    if (el.dataset && el.dataset.side && el.type === "file") {
+      var file = el.files && el.files[0]; if (!file) return;
+      ui.photoErr = "";
+      savePhoto(el.dataset.side, file).then(function () { toast((el.dataset.side === "front" ? "Front" : "Back") + " photo saved on this phone"); render(); })
+        .catch(function (err) { ui.photoErr = (err && err.message && err.message.indexOf("image") >= 0) ? err.message : "Couldn't save the photo on this device. Your browser may be in private mode or out of space."; render(); });
+      return;
+    }
     if (el.id === "prog-select") { data.profile = Object.assign({}, data.profile || {}, { program: el.value }); saveProfile(); render(); return; }
     if (el.dataset && el.dataset.act === "toggle-step") {
       editGoal(el.dataset.goal, function (g) { (g.steps || []).forEach(function (s) { if (s.id === el.dataset.id) s.done = el.checked; }); });
