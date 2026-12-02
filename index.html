@@ -2178,7 +2178,7 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
         shapes += sp[0] === "e" ? "<ellipse" + a + ' cx="' + sp[1] + '" cy="' + sp[2] + '" rx="' + sp[3] + '" ry="' + sp[4] + '">' + t + "</ellipse>" : "<polygon" + a + ' points="' + sp[1] + '">' + t + "</polygon>";
       });
     });
-    return '<svg class="chartmap" viewBox="60 100 1134 1154" role="img" aria-label="' + (sex === "female" ? "Female" : "Male") + ' muscle chart, front and back. Tap a muscle.">' +
+    return '<svg class="chartmap" viewBox="0 100 1254 1154" role="img" aria-label="' + (sex === "female" ? "Female" : "Male") + ' muscle chart, front and back. Tap a muscle.">' +
       '<image href="' + C.src + '" x="0" y="0" width="1254" height="1254"/>' + shapes + "</svg>";
   }
 
