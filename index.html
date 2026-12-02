@@ -335,6 +335,10 @@ textarea { min-height: 110px; resize: vertical; }
 .mfocus { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
 .eqchip.on-build { border-color: var(--ember); color: var(--ember-hi); }
 .eqchip.on-tone { border-color: #7fd1c9; color: #7fd1c9; }
+.pbadd { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.pbadd input { grid-column: 1 / -1; width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 6px; background: rgba(0,0,0,0.35); padding: 10px 12px; color: var(--fg); font: inherit; }
+.pbadd select { min-width: 0; }
+.day { border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
 .goalrow { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 12px; align-items: center; }
 .goalrow > div:not(.gbar) { display: flex; flex-direction: column; }
 .gbar { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -1505,7 +1509,8 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
   function bodyGoal() { return (data.profile && data.profile.bodyGoal) || null; }
 
   function progOf() {
-    var base = baseProg(), g = bodyGoal(), foci = goalFocusIds(g), tones = (g && Array.isArray(g.tone) ? g.tone : []).filter(function (t) { return foci.indexOf(t) < 0; });
+    var base = baseProg(); if (base.id === "custom") return base;
+    var g = bodyGoal(), foci = goalFocusIds(g), tones = (g && Array.isArray(g.tone) ? g.tone : []).filter(function (t) { return foci.indexOf(t) < 0; });
     foci = foci.concat(tones);
     if (!foci.length) return base;
     var home = base.id === "home", eq = homeEq(), has = function (x) { return eq.indexOf(x) >= 0; };
@@ -1526,7 +1531,9 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     return Object.assign({}, base, { days: days });
   }
   function baseProg() {
-    var id = (data.profile && data.profile.program) || defaultProgram();
+    var id = (data.profile && data.profile.program) || defaultProgram(), cp = data.profile && data.profile.customProg;
+    if (id === "custom" && cp && cp.days && cp.days.length) return { id: "custom", name: "My program · " + PB_SPLITS[cp.split][0], days: cp.days,
+      desc: "Your own " + PB_SPLITS[cp.split][0].toLowerCase() + " program: " + cp.daysPerWeek + " days a week, exercises you picked. Run the days in order and repeat." };
     var base = TC_PROGS.filter(function (p) { return p.id === id; })[0] || TC_PROGS[0];
     if (base.id !== "home") return base;
     var eq = homeEq(), names = eq.map(function (x) { return optLabel("homeEq", x).toLowerCase(); });
@@ -1949,12 +1956,126 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     sess = null; saveSess(); toast(msg); ui.trainSec = "skills"; ui.skill = id; ui.skillSel = null; render(); window.scrollTo(0, 0);
   }
 
+  /* ================= build-your-own program ================= */
+  var PB_EQ = [["barbell", "Barbells & plates"], ["db", "Dumbbells"], ["cable", "Cable machine"], ["machine", "Weight machines"], ["smith", "Smith machine"], ["bench", "Adjustable bench"], ["bar", "Pull-up bar"], ["dip", "Dip bars"], ["bands", "Resistance bands"]];
+  var PB_GOALS = [["size", "Build muscle", "Bigger muscles: moderate weights, 6–15 reps"], ["strength", "Get stronger", "Heavier weights, 4–8 reps on big lifts"], ["tone", "Tone & define", "Lighter weights, 12–20 reps, short rests"], ["general", "General fitness", "A balanced mix for health and energy"]];
+  var PB_SPLITS = { fb: ["Full body", "Every muscle each session. Best for 2–3 days a week."], ul: ["Upper / lower", "Upper body one day, legs and core the next. Best for 4 days a week."], ppl: ["Push / pull / legs", "Chest, shoulders and triceps; back and biceps; legs. Best for 3 or 6 days a week."] };
+  // Library: muscle → [name, equipment needed (all of), c = compound / i = isolation, bodyweight?]
+  var PB_LIB = {
+    chest: ["Chest", [["Bench press", "barbell bench", "c"], ["Dumbbell bench press", "db bench", "c"], ["Incline dumbbell press", "db bench", "c"], ["Incline barbell press", "barbell bench", "c"], ["Machine chest press", "machine", "c"], ["Smith machine bench press", "smith bench", "c"], ["Dips", "dip", "c", 1], ["Push-ups", "", "c", 1], ["Cable fly", "cable", "i"], ["Pec deck", "machine", "i"], ["Dumbbell fly", "db bench", "i"]]],
+    lats: ["Lats (back width)", [["Lat pulldown", "cable", "c"], ["Pull-ups", "bar", "c", 1], ["Chin-ups", "bar", "c", 1], ["Assisted pull-up machine", "machine", "c"], ["Single-arm cable pulldown", "cable", "i"], ["Straight-arm pulldown", "cable", "i"], ["Band pulldown", "bands", "i"], ["Dumbbell pullover", "db bench", "i"]]],
+    upperback: ["Upper back (thickness)", [["Chest-supported row", "db bench", "c"], ["Seated cable row", "cable", "c"], ["Barbell row", "barbell", "c"], ["One-arm dumbbell row", "db bench", "c"], ["Machine row", "machine", "c"], ["T-bar row", "barbell", "c"], ["Inverted row", "bar", "c", 1], ["Band row", "bands", "c"], ["Dumbbell shrug", "db", "i"]]],
+    shoulders: ["Shoulders", [["Overhead press", "barbell", "c"], ["Seated dumbbell press", "db bench", "c"], ["Machine shoulder press", "machine", "c"], ["Pike push-ups", "", "c", 1], ["Lateral raise", "db", "i"], ["Cable lateral raise", "cable", "i"], ["Machine lateral raise", "machine", "i"], ["Band lateral raise", "bands", "i"]]],
+    reardelts: ["Rear delts", [["Face pull", "cable", "i"], ["Reverse pec deck", "machine", "i"], ["Dumbbell reverse fly", "db", "i"], ["Band pull-apart", "bands", "i"]]],
+    biceps: ["Biceps", [["Incline dumbbell curl", "db bench", "i"], ["Barbell curl", "barbell", "i"], ["Preacher curl", "barbell bench", "i"], ["Cable curl", "cable", "i"], ["Hammer curl", "db", "i"], ["Machine preacher curl", "machine", "i"], ["Band curl", "bands", "i"]]],
+    triceps: ["Triceps", [["Overhead triceps extension", "cable", "i"], ["Overhead dumbbell extension", "db", "i"], ["Cable pushdown", "cable", "i"], ["Skull crusher", "barbell bench", "i"], ["Close-grip bench press", "barbell bench", "c"], ["Machine dip", "machine", "c"], ["Bench dips", "bench", "i", 1], ["Band pushdown", "bands", "i"]]],
+    quads: ["Quads", [["Squat", "barbell", "c"], ["Front squat", "barbell", "c"], ["Hack squat", "machine", "c"], ["Leg press", "machine", "c"], ["Smith machine squat", "smith", "c"], ["Goblet squat", "db", "c"], ["Bulgarian split squat", "", "c", 1], ["Walking lunge", "", "c", 1], ["Leg extension", "machine", "i"]]],
+    hamstrings: ["Hamstrings", [["Romanian deadlift", "barbell", "c"], ["Dumbbell Romanian deadlift", "db", "c"], ["Seated leg curl", "machine", "i"], ["Lying leg curl", "machine", "i"], ["Good morning", "barbell", "c"], ["Back extension", "", "i", 1], ["Nordic curl", "", "i", 1]]],
+    glutes: ["Glutes", [["Hip thrust", "barbell bench", "c"], ["Machine hip thrust", "machine", "c"], ["Dumbbell hip thrust", "db bench", "c"], ["Cable kickback", "cable", "i"], ["Hip abduction machine", "machine", "i"], ["Glute bridge", "", "i", 1], ["Band side walk", "bands", "i"]]],
+    calves: ["Calves", [["Standing calf raise", "machine", "i"], ["Seated calf raise", "machine", "i"], ["Leg press calf raise", "machine", "i"], ["Smith machine calf raise", "smith", "i"], ["Single-leg calf raise", "", "i", 1]]],
+    abs: ["Abs & core", [["Cable crunch", "cable", "i"], ["Hanging leg raise", "bar", "i", 1], ["Ab wheel rollout", "", "i", 1], ["Decline crunch", "bench", "i", 1], ["Pallof press", "cable", "i"], ["Lying leg raise", "", "i", 1]]],
+    forearms: ["Forearms (optional)", [["Farmer's carry", "db", "i"], ["Wrist curl", "db", "i"], ["Reverse curl", "barbell", "i"], ["Dead hang", "bar", "i", 1]]],
+    adductors: ["Inner thighs (optional)", [["Adductor machine", "machine", "i"], ["Sumo goblet squat", "db", "c"], ["Copenhagen plank", "", "i", 1]]]
+  };
+  var PB_ORDER = { fb: ["chest", "lats", "upperback", "shoulders", "biceps", "triceps", "quads", "hamstrings", "glutes", "calves", "abs"],
+    ul: ["chest", "lats", "upperback", "shoulders", "reardelts", "biceps", "triceps", "forearms", "quads", "hamstrings", "glutes", "calves", "abs", "adductors"],
+    ppl: ["chest", "shoulders", "triceps", "lats", "upperback", "reardelts", "biceps", "forearms", "quads", "hamstrings", "glutes", "calves", "abs", "adductors"] };
+  // Day templates: "muscle:index"; "?" = leave out if fewer exercises were picked (instead of repeating one)
+  var PB_DAYS = {
+    fb: [["Day A", ["chest:0", "lats:0", "quads:0", "hamstrings:0", "shoulders:0", "biceps:0", "calves:0", "abs:0"]],
+         ["Day B", ["chest:1", "upperback:0", "glutes:0", "quads:1", "shoulders:1", "triceps:0", "hamstrings:1", "abs:1"]]],
+    ul: [["Upper 1", ["chest:0", "lats:0", "shoulders:0", "upperback:0", "triceps:0", "biceps:0", "reardelts:0", "forearms:0?"]],
+         ["Lower 1", ["quads:0", "hamstrings:0", "glutes:0", "calves:0", "abs:0", "adductors:0?"]],
+         ["Upper 2", ["chest:1", "upperback:1", "lats:1", "shoulders:1", "biceps:1", "triceps:1", "reardelts:1?"]],
+         ["Lower 2", ["hamstrings:1", "quads:1", "glutes:1", "calves:1", "abs:1"]]],
+    ppl: [["Push", ["chest:0", "chest:1?", "shoulders:0", "shoulders:1?", "triceps:0", "triceps:1?"]],
+          ["Pull", ["lats:0", "upperback:0", "lats:1?", "upperback:1?", "reardelts:0", "biceps:0", "biceps:1?", "forearms:0?"]],
+          ["Legs", ["quads:0", "hamstrings:0", "quads:1?", "glutes:0", "hamstrings:1?", "calves:0", "abs:0", "adductors:0?"]]]
+  };
+  var PB_SCHEME = { size: { c: "3 × 6–10", i: "3 × 10–15" }, strength: { c: "3 × 4–6", i: "3 × 8–12" }, tone: { c: "3 × 10–15", i: "3 × 15–20" }, general: { c: "3 × 8–12", i: "3 × 12–15" } };
+
+  function pbAvail(ex, eq) { var need = ex[1] ? ex[1].split(" ") : []; return need.every(function (n) { return eq.indexOf(n) >= 0; }); }
+  function pbSteps(pb) { return ["setup", "eq"].concat(PB_ORDER[pb.split || "ul"]).concat(["review"]); }
+  function pbStart() {
+    var cp = data.profile && data.profile.customProg, a = (data.profile && data.profile.answers) || {}, b = data.profile && data.profile.body;
+    var goal = cp ? cp.goal : b && b.goal === "bulk" ? "size" : b && b.goal === "cut" ? "tone" : "size";
+    ui.pb = cp ? { step: 0, goal: cp.goal, days: cp.daysPerWeek, split: cp.split, eq: cp.eq.slice(), picks: JSON.parse(JSON.stringify(cp.picks)), custom: JSON.parse(JSON.stringify(cp.custom || {})), customType: JSON.parse(JSON.stringify(cp.customType || {})) }
+      : { step: 0, goal: goal, days: 4, split: "ul", eq: PB_EQ.map(function (e) { return e[0]; }), picks: {}, custom: {} };
+  }
+  function pbFind(name) { for (var m in PB_LIB) { var f = PB_LIB[m][1].filter(function (x) { return x[0] === name; })[0]; if (f) return f; } return null; }
+  function pbBuild(pb) {
+    var days = PB_DAYS[pb.split].map(function (d) {
+      var list = [], seen = {};
+      d[1].forEach(function (slot) {
+        var opt = slot.slice(-1) === "?", parts = slot.replace("?", "").split(":"), m = parts[0], i = +parts[1], picks = pb.picks[m] || [];
+        if (!picks.length) return;
+        if (i >= picks.length) { if (opt || pb.split === "ppl") return; i = i % picks.length; }
+        var name = picks[i]; if (seen[name]) return; seen[name] = 1;
+        var lib = pbFind(name), type = lib ? lib[2] : (pb.customType && pb.customType[name]) || "i";
+        var flags = {}; if (lib && lib[3]) flags.bw = true; if (pb.goal === "tone") flags.tone = true;
+        list.push([name, PB_SCHEME[pb.goal][type], flags, type]);
+      });
+      list.sort(function (x, y) { return (x[3] === "c" ? 0 : 1) - (y[3] === "c" ? 0 : 1); });
+      return [d[0], list.slice(0, 8).map(function (e) { return [e[0], e[1], e[2]]; })];
+    });
+    return days.filter(function (d) { return d[1].length; });
+  }
+
+  function viewBuilder() {
+    var pb = ui.pb, steps = pbSteps(pb), id = steps[pb.step], h = "";
+    var pct = Math.round(pb.step / (steps.length - 1) * 100);
+    h += '<div class="panel lit"><div class="hud-frame brk" style="position:absolute;inset:-5px;pointer-events:none"></div>' +
+      '<div class="panel-head"><span class="sys">[System] build your program</span><span class="mono note">' + (pb.step + 1) + "/" + steps.length + "</span></div>" +
+      '<div class="bar"><i style="width:' + pct + '%"></i></div>';
+    if (id === "setup") {
+      var b = data.profile && data.profile.body;
+      h += '<h2 class="q" style="margin:0">Your stats and goal</h2>' +
+        (b ? '<p class="note" style="margin:0">' + esc(b.lb) + " lb · " + esc(b.ft) + "'" + esc(b.inch) + '" · age ' + esc(b.age) + ' · <button class="link" data-act="pb-edit-stats" style="padding:0">Edit stats</button></p>'
+          : '<p class="note warn" style="margin:0">Add your body stats first so your calories and targets fit you. <button class="link" data-act="pb-edit-stats" style="padding:0">Add stats</button></p>') +
+        '<span class="label">Training goal</span><div class="opts">' + PB_GOALS.map(function (g) { var on = pb.goal === g[0]; return '<button class="opt" data-act="pb-set" data-k="goal" data-v="' + g[0] + '" aria-pressed="' + on + '"><span class="t"><b>' + g[1] + '</b><br><span class="note" style="color:inherit;opacity:.8">' + g[2] + "</span></span></button>"; }).join("") + "</div>" +
+        '<span class="label">Days a week you can train</span><div class="seg3" style="grid-template-columns:repeat(5,minmax(0,1fr))">' + [2, 3, 4, 5, 6].map(function (d) { return '<button data-act="pb-set" data-k="days" data-v="' + d + '" aria-selected="' + (pb.days === d) + '">' + d + "</button>"; }).join("") + "</div>" +
+        '<span class="label">Split</span><div class="opts">' + Object.keys(PB_SPLITS).map(function (k) {
+          var rec = (pb.days <= 3 && k === "fb") || (pb.days === 4 && k === "ul") || (pb.days >= 5 && k === "ppl");
+          return '<button class="opt" data-act="pb-set" data-k="split" data-v="' + k + '" aria-pressed="' + (pb.split === k) + '"><span class="t"><b>' + PB_SPLITS[k][0] + (rec ? " · recommended" : "") + '</b><br><span class="note" style="color:inherit;opacity:.8">' + PB_SPLITS[k][1] + "</span></span></button>"; }).join("") + "</div>";
+    } else if (id === "eq") {
+      h += '<h2 class="q" style="margin:0">What does your gym have?</h2><p class="note" style="margin:0">Untick anything your gym doesn\'t have. Exercises that need it won\'t be offered. Bodyweight exercises are always included.</p><div class="opts">' +
+        PB_EQ.map(function (e) { var on = pb.eq.indexOf(e[0]) >= 0; return '<button class="opt" data-act="pb-eq" data-v="' + e[0] + '" aria-pressed="' + on + '"><span class="t">' + e[1] + '</span><span class="box">' + (on ? ic("check") : "") + "</span></button>"; }).join("") + "</div>";
+    } else if (id === "review") {
+      var days = pbBuild(pb);
+      h += '<h2 class="q" style="margin:0">Your ' + esc(PB_SPLITS[pb.split][0].toLowerCase()) + " program</h2>" +
+        '<p class="note" style="margin:0">' + pb.days + " days a week · " + esc(PB_GOALS.filter(function (g) { return g[0] === pb.goal; })[0][1].toLowerCase()) + ". Exercises are ordered big lifts first. Weights come from your Lifts, and working sets stay at 3 max.</p>" +
+        (days.length ? days.map(function (d) { return '<div class="day"><h4>' + esc(d[0]) + '</h4><ol class="wlist">' + d[1].map(function (e) { return '<li><div class="wl"><span class="wn">' + esc(e[0]) + '</span><span class="wload">' + esc(e[1]) + "</span></div></li>"; }).join("") + "</ol></div>"; }).join("")
+          : '<p class="note warn" style="margin:0">You haven\'t picked any exercises yet. Go back and pick at least one per muscle.</p>');
+    } else {
+      var lib = PB_LIB[id], picks = pb.picks[id] || [], custom = (pb.custom[id] || []);
+      var foci = goalFocusIds(bodyGoal()), focusHit = { chest: "chest", lats: "backwide", upperback: "backdef", shoulders: "shoulders", biceps: "arms", triceps: "arms", quads: "legs", hamstrings: "legs", glutes: "glutes", calves: "calves", abs: "abs" }[id];
+      var isFocus = focusHit && foci.indexOf(focusHit) >= 0, optional = /optional/.test(lib[0]);
+      var avail = lib[1].filter(function (x) { return pbAvail(x, pb.eq); }), hidden = lib[1].length - avail.length;
+      h += '<span class="label">Muscle group</span><h2 class="q" style="margin:0">' + esc(lib[0]) + (isFocus ? ' <span class="focustag">YOUR FOCUS</span>' : "") + "</h2>" +
+        '<p class="note" style="margin:0">' + (optional ? "Optional. Pick one if you want extra work here, or skip it." : pb.split === "ppl" ? "Pick 1 or 2. Your first pick is your main exercise; a second gives more variety on the same day." : "Pick 2 if you can: one for each weekly session. 1 is fine too.") + (isFocus ? " This is one of your body goals, so 2 picks are best." : "") + "</p>" +
+        '<div class="opts">' + avail.concat(custom.map(function (c) { return [c, "", (pb.customType && pb.customType[c]) || "i", 0, 1]; })).map(function (x) {
+          var on = picks.indexOf(x[0]) >= 0, rank = on ? picks.indexOf(x[0]) + 1 : 0;
+          var tag = x[4] ? "Your exercise" : (x[3] ? "Bodyweight" : x[1].split(" ").map(function (t) { return (PB_EQ.filter(function (e) { return e[0] === t; })[0] || ["", t])[1]; }).join(" + ")) + " · " + (x[2] === "c" ? "compound" : "isolation");
+          return '<button class="opt" data-act="pb-pick" data-v="' + esc(x[0]) + '" aria-pressed="' + on + '"><span class="t"><b>' + esc(x[0]) + '</b><br><span class="note" style="color:inherit;opacity:.8">' + esc(tag) + "</span></span>" + (rank ? '<span class="mono" style="font-size:.75rem">#' + rank + "</span>" : "") + '<span class="box">' + (on ? ic("check") : "") + "</span></button>";
+        }).join("") + "</div>" +
+        (hidden ? '<p class="note" style="margin:0">' + hidden + " option" + (hidden === 1 ? " is" : "s are") + " hidden because your gym doesn't have the equipment.</p>" : "") +
+        '<span class="label">Or add your own</span><div class="pbadd"><input type="text" id="pb-custom" maxlength="40" placeholder="e.g. Viking press" autocomplete="off"><select id="pb-custom-type" aria-label="Exercise type"><option value="c">Compound (big lift)</option><option value="i" selected>Isolation (one muscle)</option></select><button class="btn line" data-act="pb-add">Add</button></div>';
+    }
+    var canNext = id !== "review" && !(PB_LIB[id] && !/optional/.test(PB_LIB[id][0]) && !(pb.picks[id] || []).length);
+    h += '<div class="row" style="justify-content:space-between">' + (pb.step > 0 ? '<button class="btn line" data-act="pb-back">Back</button>' : '<button class="btn line" data-act="pb-cancel">Cancel</button>') +
+      (id === "review" ? '<button class="btn" data-act="pb-save">Save my program</button>'
+        : PB_LIB[id] && !(pb.picks[id] || []).length ? '<button class="btn line" data-act="pb-next">Skip this muscle</button>'
+        : '<button class="btn" data-act="pb-next">Next</button>') + "</div></div>";
+    return h;
+  }
+
   function viewTrain() {
     var sec = ui.trainSec || "plan", h = "";
     h += '<div class="seg3" role="tablist">' + [["plan", "My plan"], ["skills", "Skills"], ["lifts", "Lifts"], ["muscles", "Muscles"], ["rules", "Rules"]].map(function (s) {
       return '<button role="tab" data-act="train-sec" data-v="' + s[0] + '" aria-selected="' + (sec === s[0]) + '">' + s[1] + "</button>"; }).join("") + "</div>";
 
     if (sess && sec === "plan") return h + viewSession();
+    if (ui.pb && sec === "plan") return h + viewBuilder();
     if (sec === "lifts") return h + viewLifts();
     if (sec === "skills") return h + viewSkills();
     if (sec === "muscles") {
@@ -2088,7 +2209,9 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     var shown = doneToday ? prog.days.filter(function (d) { return d[0] === doneToday; })[0] || [doneToday, []] : nx;
     var week = 0; for (var i = 0; i < 7; i++) if (day(shift(t2, -i)).workout) week++;
     h += '<div class="panel"><div class="panel-head"><h2>Workout</h2><span class="xp">+15 XP</span></div>' +
-      '<label><span class="label">Program</span><select id="prog-select">' + TC_PROGS.map(function (p) { return '<option value="' + p.id + '"' + (p.id === prog.id ? " selected" : "") + ">" + esc(p.name) + "</option>"; }).join("") + "</select></label>" +
+      '<label><span class="label">Program</span><select id="prog-select">' + ((data.profile && data.profile.customProg) ? '<option value="custom"' + (prog.id === "custom" ? " selected" : "") + ">My program · " + esc(PB_SPLITS[data.profile.customProg.split][0]) + "</option>" : "") +
+        TC_PROGS.map(function (p) { return '<option value="' + p.id + '"' + (p.id === prog.id ? " selected" : "") + ">" + esc(p.name) + "</option>"; }).join("") + "</select></label>" +
+      '<button class="btn line" data-act="pb-start" style="align-self:flex-start">' + ((data.profile && data.profile.customProg) ? "Edit my program" : "Build my own program") + "</button>" +
       '<p class="note" style="margin:0">' + esc(prog.desc) + "</p>" +
       (prog.id === "home" ? '<details class="eqbox"' + (homeEqSet() && !ui.eqOpen ? "" : " open") + '><summary><span class="label">Your home equipment</span><span class="link">' + (homeEqSet() ? "Edit" : "Set it up") + '</span></summary><div class="eqchips">' +
         HOME_EQ.map(function (o) { var on = o[0] === "nothing" ? (homeEqSet() && !homeEq().length) : homeEq().indexOf(o[0]) >= 0;
@@ -2609,6 +2732,25 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     else if (act === "cal-sel") { ui.skillSel = +el.dataset.v; render(); }
     else if (act === "cal-set") { var sid = el.dataset.v, lvl = ui.skillSel != null ? ui.skillSel : 0; var up7 = setSkillLevel(sid, lvl, 0); ui.skillSel = null; toast(up7 && (skillState(sid).history || []).length > 1 ? "Level up! +25 XP" : "Level set"); render(); }
     else if (act === "cal-practice") { startSkillPractice(el.dataset.v); }
+    else if (act === "pb-start") { pbStart(); render(); window.scrollTo(0, 0); }
+    else if (act === "pb-cancel") { ui.pb = null; render(); }
+    else if (act === "pb-edit-stats") { ui.pb = null; ui.editBody = true; render(); window.scrollTo(0, 0); }
+    else if (act === "pb-set") { var kk = el.dataset.k, vv = el.dataset.v; ui.pb[kk] = kk === "days" ? +vv : vv;
+      if (kk === "days") ui.pb.split = +vv <= 3 ? (ui.pb.split === "ppl" && +vv === 3 ? "ppl" : "fb") : +vv === 4 ? "ul" : "ppl"; render(); }
+    else if (act === "pb-eq") { var ei = ui.pb.eq.indexOf(el.dataset.v); if (ei >= 0) ui.pb.eq.splice(ei, 1); else ui.pb.eq.push(el.dataset.v);
+      Object.keys(ui.pb.picks).forEach(function (m) { ui.pb.picks[m] = ui.pb.picks[m].filter(function (n) { var f = pbFind(n); return !f || pbAvail(f, ui.pb.eq); }); }); render(); }
+    else if (act === "pb-pick") { var mid = pbSteps(ui.pb)[ui.pb.step], pk = (ui.pb.picks[mid] || []).slice(), pn = el.dataset.v, pi = pk.indexOf(pn);
+      if (pi >= 0) pk.splice(pi, 1); else { if (pk.length >= 3) pk.shift(); pk.push(pn); } ui.pb.picks[mid] = pk; render(); }
+    else if (act === "pb-add") { var cm = pbSteps(ui.pb)[ui.pb.step], cv = ($("pb-custom").value || "").trim().replace(/\s+/g, " ").slice(0, 40), ct = $("pb-custom-type").value;
+      if (cv) { ui.pb.custom[cm] = (ui.pb.custom[cm] || []).filter(function (x) { return x !== cv; }).concat([cv]); ui.pb.customType = ui.pb.customType || {}; ui.pb.customType[cv] = ct;
+        var cpk = (ui.pb.picks[cm] || []).filter(function (x) { return x !== cv; }); if (cpk.length >= 3) cpk.shift(); cpk.push(cv); ui.pb.picks[cm] = cpk; render(); } }
+    else if (act === "pb-next") { ui.pb.step = Math.min(pbSteps(ui.pb).length - 1, ui.pb.step + 1); render(); window.scrollTo(0, 0); }
+    else if (act === "pb-back") { ui.pb.step = Math.max(0, ui.pb.step - 1); render(); window.scrollTo(0, 0); }
+    else if (act === "pb-save") {
+      var pbx = ui.pb, built = pbBuild(pbx); if (!built.length) return;
+      data.profile = Object.assign({}, data.profile || {}, { program: "custom", customProg: { split: pbx.split, goal: pbx.goal, daysPerWeek: pbx.days, eq: pbx.eq, picks: pbx.picks, custom: pbx.custom, customType: pbx.customType || {}, days: built, updated: todayKey() } });
+      saveProfile(); ui.pb = null; toast("Program saved"); render(); window.scrollTo(0, 0);
+    }
     else if (act === "train-sec") { ui.trainSec = el.dataset.v; if (el.dataset.v === "skills") ui.skill = null; render(); }
     else if (act === "lift-edit") { ui.editLift = el.dataset.k; render(); var fw = $("lf-pw"); if (fw) fw.focus(); }
     else if (act === "lift-goto") { ui.trainSec = "lifts"; ui.editLift = el.dataset.k; render(); var fe = document.querySelector("form[data-form=lift]"); if (fe) { fe.scrollIntoView({ block: "center" }); var pw2 = $("lf-pw"); if (pw2) pw2.focus({ preventScroll: true }); } }
