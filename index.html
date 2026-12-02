@@ -338,6 +338,10 @@ textarea { min-height: 110px; resize: vertical; }
 .pbadd { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 .pbadd input { grid-column: 1 / -1; width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 6px; background: rgba(0,0,0,0.35); padding: 10px 12px; color: var(--fg); font: inherit; }
 .pbadd select { min-width: 0; }
+.journal textarea { min-height: 240px; font-size: 1rem; line-height: 1.6; }
+.jlink { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; text-align: left; padding: 14px; border-radius: 10px; border: 1px dashed var(--line-strong); background: transparent; color: var(--fg); }
+.jlink > span:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .day { border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
 .goalrow { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 12px; align-items: center; }
 .goalrow > div:not(.gbar) { display: flex; flex-direction: column; }
@@ -1133,12 +1137,8 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     }
     h += "</div>";
 
-    h += '<div class="panel" id="mood-panel"><div class="panel-head"><h2>Status check</h2><span class="xp">+5 XP</span></div><span class="label">Mood</span><div class="scale">' +
-      ["Rough", "Low", "Okay", "Good", "Great"].map(function (l, i) { return '<button aria-pressed="' + (d.mood === i + 1) + '" data-act="mood" data-v="' + (i + 1) + '"><b>' + (i + 1) + "</b>" + l + "</button>"; }).join("") +
-      '</div><span class="label">Energy</span><div class="scale">' +
-      ["Drained", "Tired", "Steady", "Strong", "Charged"].map(function (l, i) { return '<button aria-pressed="' + (d.energy === i + 1) + '" data-act="energy" data-v="' + (i + 1) + '"><b>' + (i + 1) + "</b>" + l + "</button>"; }).join("") + "</div></div>";
-
-    h += '<div class="panel"><div class="panel-head"><h2>Log</h2><span class="xp">+10 XP</span></div><label class="note" for="note">What went well today? What will you do better tomorrow?</label><textarea id="note" placeholder="A few honest lines. 20+ characters earns the XP."></textarea><span class="note" id="note-state">Saves as you type.</span></div>';
+    var dj = day(ui.date), jDone = (dj.mood ? 1 : 0) + ((dj.note || "").trim().length >= 20 ? 1 : 0);
+    h += '<button class="jlink" data-act="go-journal"><span><b>Status check & journal</b><span class="note">' + (jDone === 2 ? "Done for " + (ui.date === t ? "today" : "this day") : jDone ? "Half done: " + (dj.mood ? "write your entry" : "log your mood") : "Log your mood and write a few lines") + '</span></span><span class="xp">+15 XP ›</span></button>';
     return h;
   }
 
@@ -1160,17 +1160,34 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     return h;
   }
 
+  var JOURNAL_PROMPTS = ["What went well today?", "What was hard, and how did I handle it?", "What am I grateful for?", "What will I do better tomorrow?", "What's on my mind right now?"];
+  function moodPanel(d) {
+    return '<div class="panel" id="mood-panel"><div class="panel-head"><h2>Status check</h2><span class="xp">+5 XP</span></div><span class="label">Mood</span><div class="scale">' +
+      ["Rough", "Low", "Okay", "Good", "Great"].map(function (l, i) { return '<button aria-pressed="' + (d.mood === i + 1) + '" data-act="mood" data-v="' + (i + 1) + '"><b>' + (i + 1) + "</b>" + l + "</button>"; }).join("") +
+      '</div><span class="label">Energy</span><div class="scale">' +
+      ["Drained", "Tired", "Steady", "Strong", "Charged"].map(function (l, i) { return '<button aria-pressed="' + (d.energy === i + 1) + '" data-act="energy" data-v="' + (i + 1) + '"><b>' + (i + 1) + "</b>" + l + "</button>"; }).join("") + "</div></div>";
+  }
   function viewLog() {
-    var keys = Object.keys(data.days).filter(function (k) { var d = data.days[k]; return d.note || d.mood || d.energy || d.workout || d.weight || (d.skills && d.skills.length); }).sort().reverse();
-    if (!keys.length) return '<div class="panel"><div class="empty">Your log entries will show up here. Write a few lines on the Quests tab to start.</div></div>';
-    return '<div class="panel">' + keys.map(function (k) {
-      var d = data.days[k];
-      return '<article class="entry"><div class="panel-head"><h3 style="font-size:.98rem">' + esc(fmtShort(k)) + '</h3><span class="chips">' +
-        (d.mood ? '<span class="chip on">Mood ' + d.mood + "</span>" : "") + (d.energy ? '<span class="chip on">Energy ' + d.energy + "</span>" : "") + (d.workout ? '<span class="chip on">' + esc(d.workout) + (d.sets && d.sets.length ? " · " + d.sets.length + " sets" : "") + "</span>" : "") + (d.weight ? '<span class="chip">' + d.weight + " lb</span>" : "") + (d.skills && d.skills.length ? '<span class="chip on">' + esc(d.skills.join(", ")) + "</span>" : "") +
-        '<span class="chip">+' + dayXp(k) + " XP</span></span></div>" +
-        (d.note ? "<p>" + esc(d.note) + "</p>" : '<p class="note">No entry.</p>') +
-        '<button class="link" data-act="open-day" data-k="' + k + '" style="align-self:flex-start">Open this day</button></article>';
-    }).join("") + "</div>";
+    var t = todayKey(), d = day(ui.date), h = "";
+    var label = ui.date === t ? "Today" : ui.date === shift(t, -1) ? "Yesterday" : fmtShort(ui.date);
+    h += '<div class="daybar"><button class="sq" data-act="prev-day" aria-label="Previous day">' + ic("back") + '</button><div class="d"><span class="sys">[System] journal</span><b>' + esc(label) + '</b></div><button class="sq" data-act="next-day" aria-label="Next day"' + (ui.date >= t ? " disabled" : "") + ">" + ic("next") + "</button></div>";
+    h += moodPanel(d);
+    var words = (d.note || "").trim() ? (d.note || "").trim().split(/\s+/).length : 0;
+    h += '<div class="panel lit journal"><div class="hud-frame brk" style="position:absolute;inset:-5px;pointer-events:none"></div><div class="panel-head"><h2>Journal</h2><span class="xp">+10 XP</span></div>' +
+      '<div class="eqchips" aria-label="Prompts">' + JOURNAL_PROMPTS.map(function (q, i) { return '<button class="eqchip" data-act="j-prompt" data-i="' + i + '">' + esc(q) + "</button>"; }).join("") + "</div>" +
+      '<label class="sr" for="note">Journal entry for ' + esc(label) + '</label><textarea id="note" placeholder="Write freely. A few honest lines is enough; 20+ characters earns the XP."></textarea>' +
+      '<div class="panel-head"><span class="note" id="note-state">Saves as you type.</span><span class="note mono" id="note-words">' + words + " word" + (words === 1 ? "" : "s") + "</span></div></div>";
+    var keys = Object.keys(data.days).filter(function (k) { var x = data.days[k]; return k !== ui.date && (x.note || x.mood || x.energy || x.workout || x.weight || (x.skills && x.skills.length)); }).sort().reverse();
+    h += '<div class="panel" id="past-entries"><div class="panel-head"><h2>Past entries</h2><span class="label">' + keys.length + "</span></div>" +
+      (keys.length ? keys.map(function (k) {
+        var x = data.days[k];
+        return '<article class="entry"><div class="panel-head"><h3 style="font-size:.98rem">' + esc(fmtShort(k)) + '</h3><span class="chips">' +
+          (x.mood ? '<span class="chip on">Mood ' + x.mood + "</span>" : "") + (x.energy ? '<span class="chip on">Energy ' + x.energy + "</span>" : "") + (x.workout ? '<span class="chip on">' + esc(x.workout) + (x.sets && x.sets.length ? " · " + x.sets.length + " sets" : "") + "</span>" : "") + (x.weight ? '<span class="chip">' + x.weight + " lb</span>" : "") + (x.skills && x.skills.length ? '<span class="chip on">' + esc(x.skills.join(", ")) + "</span>" : "") +
+          '<span class="chip">+' + dayXp(k) + " XP</span></span></div>" +
+          (x.note ? "<p>" + esc(x.note) + "</p>" : '<p class="note">No entry.</p>') +
+          '<button class="link" data-act="open-day" data-k="' + k + '" style="align-self:flex-start">' + (x.note ? "Open and edit" : "Write for this day") + "</button></article>";
+      }).join("") : '<div class="empty">Past days you write about will show up here.</div>') + "</div>";
+    return h;
   }
 
   function viewStatus() {
@@ -2444,7 +2461,7 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
   }
 
   /* ================= render ================= */
-  var TABS = [["quests", "Quests", "flag"], ["missions", "Missions", "target"], ["train", "Train", "dumbbell"], ["health", "Health", "heart"], ["log", "Log", "log"], ["status", "Status", "bars"]];
+  var TABS = [["quests", "Quests", "flag"], ["missions", "Missions", "target"], ["train", "Train", "dumbbell"], ["health", "Health", "heart"], ["log", "Journal", "log"], ["status", "Status", "bars"]];
   function render() {
     var root = $("root"), tabs = $("tabs");
     if (mode !== "scan" && mode !== "unlock" && mode !== "intro" && mode !== "login") stopScramble();
@@ -2461,11 +2478,10 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
 
     tabs.querySelector(".inner").innerHTML = TABS.map(function (t) { return '<button data-tab="' + t[0] + '"' + (ui.tab === t[0] ? ' aria-current="page"' : "") + ">" + ic(t[2]) + t[1] + "</button>"; }).join("");
     var active = document.activeElement;
-    if (active && active.id === "note" && ui.tab === "quests" && $("quests-panel")) {
-      // Keep the log being typed; refresh only the other parts.
-      var tmp = document.createElement("div"); tmp.innerHTML = viewQuests();
-      $("quests-panel").replaceWith(tmp.querySelector("#quests-panel"));
-      $("mood-panel").replaceWith(tmp.querySelector("#mood-panel"));
+    if (active && active.id === "note" && ui.tab === "log" && $("mood-panel")) {
+      // Keep the journal being typed; refresh only the other parts.
+      var tmp = document.createElement("div"); tmp.innerHTML = moodPanel(day(ui.date));
+      $("mood-panel").replaceWith(tmp.firstChild);
       var hudEl = root.querySelector(".apphud"); var t2 = document.createElement("div"); t2.innerHTML = appHud(); if (hudEl) hudEl.replaceWith(t2.firstChild);
       return;
     }
@@ -2779,7 +2795,14 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     else if (act === "ws-finish") finishSession();
     else if (act === "workout-done") { setDay(todayKey(), { workout: el.dataset.v }); saveDay(todayKey()); toast("+15 XP · workout cleared"); render(); }
     else if (act === "workout-undo") { setDay(todayKey(), { workout: null }); saveDay(todayKey()); render(); }
-    else if (act === "open-day") { ui.tab = "quests"; ui.date = el.dataset.k; render(); window.scrollTo(0, 0); }
+    else if (act === "open-day") { ui.tab = "log"; ui.date = el.dataset.k; render(); window.scrollTo(0, 0); var nn = $("note"); if (nn) nn.focus({ preventScroll: true }); }
+    else if (act === "go-journal") { ui.tab = "log"; render(); window.scrollTo(0, 0); }
+    else if (act === "j-prompt") {
+      var ta = $("note"); if (!ta) return;
+      var q = JOURNAL_PROMPTS[+el.dataset.i], cur = ta.value.replace(/\s+$/, "");
+      ta.value = (cur ? cur + "\n\n" : "") + q + "\n"; ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+      ta.dispatchEvent(new Event("input", { bubbles: true }));
+    }
     else if (act === "ask-retake") { ui.confirmRetake = true; render(); }
     else if (act === "cancel-retake") { ui.confirmRetake = false; render(); }
     else if (act === "retake") { ui.confirmRetake = false; scan = { stage: 0, qi: 0, answers: {} }; mode = "scan"; render(); window.scrollTo(0, 0); }
@@ -2881,8 +2904,9 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     if (e.target.id !== "note") return;
     setDay(ui.date, { note: e.target.value });
     var ns = $("note-state"); if (ns) ns.textContent = "Saving…";
+    var nw = $("note-words"), wc = e.target.value.trim() ? e.target.value.trim().split(/\s+/).length : 0; if (nw) nw.textContent = wc + " word" + (wc === 1 ? "" : "s");
     saveDay(ui.date, 700);
-    if (!noteHadXp && e.target.value.trim().length >= 20) { noteHadXp = true; toast("+10 XP"); }
+    if (!noteHadXp && e.target.value.trim().length >= 20) { noteHadXp = true; toast("+10 XP"); setTimeout(function () { var he = document.querySelector(".apphud"); if (he) { var tw = document.createElement("div"); tw.innerHTML = appHud(); he.replaceWith(tw.firstChild); } }, 800); }
     clearTimeout(timers.noteLabel);
     timers.noteLabel = setTimeout(function () { var x = $("note-state"); if (x) x.textContent = "Saved."; }, 1400);
   });
