@@ -312,6 +312,12 @@ textarea { min-height: 110px; resize: vertical; }
 .seg3.three { grid-template-columns: repeat(3, minmax(0,1fr)); }
 .mapwrap { display: flex; justify-content: center; }
 .bodymap { width: 100%; max-width: 230px; height: auto; }
+.chartmap { width: 100%; height: auto; border-radius: 10px; background: #fff; display: block; }
+.chartmap .hs { fill: #fff; fill-opacity: 0; stroke: none; cursor: pointer; transition: fill-opacity .15s; }
+.chartmap .hs:hover { fill-opacity: 0.25; }
+.chartmap .hs.m-build { fill: var(--ember); fill-opacity: 0.6; stroke: #fff; stroke-width: 3; }
+.chartmap .hs.m-slim { fill: #2fb5a8; fill-opacity: 0.6; stroke: #fff; stroke-width: 3; }
+.chartmap .hs.sel { stroke: #111; stroke-width: 5; stroke-dasharray: 10 6; fill-opacity: 0.3; }
 .bodymap .silo path, .bodymap .silo circle, .bodymap .silo ellipse { fill: rgba(255,255,255,0.05); stroke: rgba(255,255,255,0.12); stroke-width: 1; }
 .bodymap .mz { fill: var(--mc); fill-opacity: 0.42; stroke: var(--mc); stroke-opacity: 0.9; stroke-width: 0.8; cursor: pointer; transition: fill-opacity .15s; }
 .bodymap .mz:hover { fill-opacity: 0.65; }
@@ -2179,6 +2185,39 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     if (g === "a") return function (x, y) { return [52 + (x - 52) * 0.88 + 4.5, y]; };
     return function (x, y) { return [100 + (x - 100) * lerpK([[200, 1.08], [250, 1.06], [300, 1.0]], y), y]; };
   }
+
+  // The illustrated muscle chart (male), with tap areas placed over each muscle in image pixels (1024 × 1024).
+  var CHART_MALE = "assets/muscle-chart-male.webp";
+  var CHART_SPOTS = {
+    traps: [["e", 276, 273, 16, 9], ["e", 324, 273, 16, 9], ["p", "720,255 655,300 690,330 720,400 750,330 785,300"]],
+    chest: [["e", 262, 328, 40, 35], ["e", 332, 328, 40, 35]],
+    delts: [["e", 206, 308, 28, 33], ["e", 392, 306, 28, 33]],
+    biceps: [["e", 211, 384, 19, 40], ["e", 401, 388, 18, 40]],
+    triceps: [["e", 196, 412, 9, 22], ["e", 616, 385, 18, 40], ["e", 824, 385, 18, 40]],
+    forearms: [["e", 192, 474, 17, 48], ["e", 422, 474, 17, 48], ["e", 598, 470, 17, 48], ["e", 842, 470, 17, 48]],
+    abs: [["e", 300, 458, 33, 82]],
+    obliques: [["e", 252, 470, 12, 46], ["e", 348, 470, 12, 46]],
+    quads: [["e", 257, 648, 32, 72], ["e", 349, 648, 32, 72]],
+    adductors: [["e", 289, 612, 9, 38], ["e", 312, 612, 9, 38]],
+    calves: [["e", 246, 800, 18, 55], ["e", 358, 800, 18, 55], ["e", 668, 792, 22, 55], ["e", 770, 792, 22, 55]],
+    reardelts: [["e", 628, 305, 30, 32], ["e", 808, 303, 30, 32]],
+    lats: [["p", "650,345 708,338 714,470 690,488 642,385"], ["p", "790,345 732,338 726,470 750,488 798,385"]],
+    lowerback: [["e", 720, 495, 24, 28]],
+    glutes: [["e", 682, 545, 38, 40], ["e", 758, 545, 38, 40]],
+    hamstrings: [["e", 680, 660, 24, 70], ["e", 760, 660, 24, 70]]
+  };
+  function chartSvg(marks, sel) {
+    var shapes = "";
+    Object.keys(CHART_SPOTS).forEach(function (id) {
+      var cls = "hs" + (marks[id] ? " m-" + marks[id] : "") + (sel === id ? " sel" : ""), a = ' class="' + cls + '" data-act="mz" data-v="' + id + '"', t = "<title>" + esc(MUSCLE_MAP[id][0]) + "</title>";
+      CHART_SPOTS[id].forEach(function (sp) {
+        shapes += sp[0] === "e" ? '<ellipse' + a + ' cx="' + sp[1] + '" cy="' + sp[2] + '" rx="' + sp[3] + '" ry="' + sp[4] + '">' + t + "</ellipse>" : '<polygon' + a + ' points="' + sp[1] + '">' + t + "</polygon>";
+      });
+    });
+    return '<svg class="chartmap" viewBox="0 118 1024 906" role="img" aria-label="Muscle chart, front and back. Tap a muscle.">' +
+      '<image href="' + CHART_MALE + '" x="0" y="0" width="1024" height="1024"/>' + shapes + "</svg>";
+  }
+
   function mapD(d, fn) { return d.replace(/(-?[\d.]+),(-?[\d.]+)/g, function (m, x, y) { var p = fn(+x, +y); return p[0].toFixed(1) + "," + p[1].toFixed(1); }); }
   function bodySvg(side, marks, sel, female) {
     var sil = "", mus = "", hair = female
@@ -2284,10 +2323,11 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     // Muscle map
     var side = ui.mapSide || "front", marks = scanMarks(), sel = ui.muscleSel;
     h += '<div class="panel"><div class="panel-head"><h2>Muscle map</h2><span class="label">' + (sel ? esc(MUSCLE_MAP[sel][0]) : "Tap a muscle") + "</span></div>" +
-      '<div class="row" style="gap:8px"><div class="seg3 two" style="flex:1"><button data-act="map-side" data-v="front" aria-selected="' + (side === "front") + '">Front</button><button data-act="map-side" data-v="back" aria-selected="' + (side === "back") + '">Back</button></div>' +
+      '<div class="row" style="gap:8px">' + (mapFemale() ? '<div class="seg3 two" style="flex:1"><button data-act="map-side" data-v="front" aria-selected="' + (side === "front") + '">Front</button><button data-act="map-side" data-v="back" aria-selected="' + (side === "back") + '">Back</button></div>' : "") +
       '<div class="seg3 two" style="flex:1"><button data-act="map-sex" data-v="m" aria-selected="' + !mapFemale() + '">Male</button><button data-act="map-sex" data-v="f" aria-selected="' + mapFemale() + '">Female</button></div></div>' +
       '<p class="note" style="margin:0">Compare with your photos, then tap a muscle to see how to build it up or slim down around it.</p>' +
-      '<div class="mapwrap">' + bodySvg(side, marks, sel, mapFemale()) + "</div>" +
+      '<div class="mapwrap">' + (mapFemale() ? bodySvg(side, marks, sel, true) : chartSvg(marks, sel)) + "</div>" +
+      (mapFemale() ? '<p class="note" style="margin:0">The illustrated female chart isn\'t ready yet, so this is a simplified female figure. Every muscle works the same way.</p>' : "") +
       '<div class="legend"><span><i class="lg build"></i>Build</span><span><i class="lg slim"></i>Slim</span><span><i class="lg none"></i>Not marked</span></div>';
     var mi = sel && muscleInfo(sel);
     if (mi) {
