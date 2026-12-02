@@ -342,6 +342,7 @@ textarea { min-height: 110px; resize: vertical; }
 .jlink { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; text-align: left; padding: 14px; border-radius: 10px; border: 1px dashed var(--line-strong); background: transparent; color: var(--fg); }
 .jlink > span:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.updbar { position: fixed; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 12px); z-index: 30; border: 0; border-radius: 99px; padding: 10px 18px; background: var(--ember); color: #fff; font-weight: 700; box-shadow: 0 0 24px rgba(255,106,19,0.6); max-width: calc(100% - 32px); }
 .day { border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
 .goalrow { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 12px; align-items: center; }
 .goalrow > div:not(.gbar) { display: flex; flex-direction: column; }
@@ -965,8 +966,25 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     render();
   }
 
+  /* ---------- self-update for the hosted site ----------
+     Phones (especially home-screen apps) can keep showing an old saved copy. On open and whenever the app
+     comes back to the screen, compare this page's version with the one on the server and reload if newer. */
+  var updateReady = false;
+  function checkForUpdate() {
+    var meta = document.querySelector('meta[name="lifehax-version"]'); if (!meta) return;
+    fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
+      v = (v || "").trim(); if (!v || v === meta.content) return;
+      var busy = (sess && !sess.done) || (document.activeElement && /^(TEXTAREA|INPUT|SELECT)$/.test(document.activeElement.tagName));
+      var fresh = location.pathname + "?v=" + encodeURIComponent(v), tried = null;
+      try { tried = sessionStorage.getItem("lifehax-update-tried"); } catch (e) {}
+      if (!busy && tried !== v) { try { sessionStorage.setItem("lifehax-update-tried", v); } catch (e) {} location.replace(fresh); return; }
+      if (!updateReady) { updateReady = true; var bn = document.createElement("button"); bn.className = "updbar"; bn.textContent = "New version of LifeHax ready · Tap to update"; bn.onclick = function () { location.replace(fresh); }; document.body.appendChild(bn); }
+    }).catch(function () {});
+  }
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") checkForUpdate(); });
+
   async function init() {
-    if (!window.claude || typeof window.claude.use !== "function") return initFirebase();
+    if (!window.claude || typeof window.claude.use !== "function") { checkForUpdate(); return initFirebase(); }
     var db = null, user = null, id = null;
     try {
       var res = await Promise.all([window.claude.use("db"), window.claude.use("user"), window.claude.use("sample")]);
