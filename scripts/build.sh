@@ -21,7 +21,7 @@ mkdir -p "$out"
   printf '%s\n' '</body></html>'
 } > "$out/index.html"
 cp firebase-config.js manifest.webmanifest "$out/"
-mkdir -p "$out/assets" && cp assets/*.png "$out/assets/"
+mkdir -p "$out/assets" && cp assets/* "$out/assets/"
 # The training guide, wrapped the same way, served at guide.html
 sed -n '1,/<body>/p' "$out/index.html" > "$out/guide.html"
 cat training-guide.html >> "$out/guide.html"
