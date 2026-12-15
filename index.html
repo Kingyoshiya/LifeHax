@@ -282,7 +282,7 @@ textarea { min-height: 110px; resize: vertical; }
 .hex b { position: relative; font-family: var(--display); font-stretch: 120%; font-weight: 800; color: var(--tc); font-size: 0.95em; }
 .hex.empty { background: var(--dim); }
 .hex.empty b { color: var(--muted); }
-.mastery { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 6px; text-align: center; }
+.mastery { display: grid; grid-template-columns: repeat(auto-fit, minmax(58px, 1fr)); gap: 6px; text-align: center; }
 .mastery div { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
 .skillgrid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
 .skillcard { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 14px 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); min-width: 0; }
@@ -1856,9 +1856,9 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
   var DREAM_IDEAS = ["muscleup", "handstand", "planche", "frontlever", "flag", "hspu", "pistol"];
   /* ================= cheer: stunting, tumbling, jumps, flexibility ================= */
   // Same skill engine as calisthenics. A level's 4th value "c" = only with a coach and spotter.
-  var CHEER_EQ = [["floor", "Open floor space"], ["mats", "Mats or a spring floor"], ["coach", "A coach or trained spotter"], ["team", "A stunt group"], ["tramp", "Trampoline or tumble track"]];
-  var CHEER_ROLES = [["flyer", "Flyer", "On top of the stunt"], ["base", "Base", "Holds and drives the flyer"], ["backspot", "Backspot", "Protects the flyer's head and shoulders"], ["tumbler", "Tumbler", "Floor tumbling passes"]];
-  var CHEER_DREAMS = ["ch_bhs", "ch_tuck", "ch_aerial", "ch_standing", "ch_toetouch", "ch_heel", "ch_splits", "ch_stunt", "ch_twistup", "ch_basket"];
+  var CHEER_EQ = [["floor", "Open floor space"], ["mats", "Mats or a spring floor"], ["coach", "A coach or trained spotter"], ["team", "A stunt group"], ["partner", "A coed stunt partner"], ["tramp", "Trampoline or tumble track"]];
+  var CHEER_ROLES = [["flyer", "Flyer", "On top of the stunt"], ["base", "Base", "Holds and drives the flyer"], ["backspot", "Backspot", "Protects the flyer's head and shoulders"], ["tumbler", "Tumbler", "Floor tumbling passes"], ["coed", "Coed base or flyer", "Partner stunts with one base"]];
+  var CHEER_DREAMS = ["ch_bhs", "ch_tuck", "ch_aerial", "ch_standing", "ch_toetouch", "ch_heel", "ch_splits", "ch_stunt", "ch_twistup", "ch_basket", "ch_coed", "ch_cupie"];
   var CHEER_SKILLS = [
     { id: "ch_cartwheel", name: "Cartwheel & round-off", cat: "Tumbling", cheer: 1, eq: ["mats", "floor"], tip: "Hands down in a straight line, legs straight through a wide straddle. The round-off snaps both feet together and lands facing back the way you came.",
       levels: [["Wall handstand hold", 30, "s"], ["Cartwheel on a line", 10, "r"], ["Cartwheel, each side", 10, "r"], ["One-handed cartwheel", 5, "r"], ["Round-off", 8, "r"], ["Round-off rebound", 8, "r"]], next: ["ch_bhs"] },
@@ -1925,6 +1925,16 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
       levels: [["Spread eagle", 10, "r"], ["Herkie, each side", 10, "r"], ["Front hurdler, each side", 10, "r"], ["Side hurdler, each side", 10, "r"], ["Double hook", 5, "r"]], next: ["ch_toetouch"] }
     , { id: "ch_jumpcombo", name: "Jump combos", cat: "Jumps", cheer: 1, eq: ["floor", "mats"], tip: "Land each jump soft and rebound straight into the next. Jump-to-tumbling combos need a solid back handspring first.",
       levels: [["Pike – toe touch", 5, "r"], ["Toe touch – toe touch", 5, "r"], ["Three toe touches in a row", 3, "r"], ["Toe touch back handspring", 3, "r", "c"], ["Toe touch back tuck", 3, "r", "c"]], next: [] }
+
+    // ---- coed (one base, one flyer) ----
+    , { id: "ch_coed", name: "Coed partner stunts", cat: "Coed", cheer: 1, eq: ["partner"], tip: "One base, one flyer, plus a spotter every time. The flyer jumps and locks tall while the base drives from the legs and catches the feet at the hips, then presses through straight arms.",
+      levels: [["Walk-in to hands", 5, "r", "c"], ["Toss to hands", 5, "r", "c"], ["Hands, press to extension", 5, "r", "c"], ["Walk-in extension", 5, "r", "c"], ["Toss extension", 3, "r", "c"], ["Toss to an immediate extended liberty", 3, "r", "c"]], next: ["ch_cupie", "ch_coedtwist"] }
+    , { id: "ch_cupie", name: "Liberties & cupies", cat: "Coed", cheer: 1, eq: ["partner"], tip: "A cupie (also called an awesome) is both of the flyer's feet in one of the base's hands, fully extended. The flyer squeezes her feet together and stacks her hips over them.",
+      levels: [["Extended liberty, two hands", 5, "r", "c"], ["Hands, press to cupie", 5, "r", "c"], ["Toss cupie", 3, "r", "c"], ["One-arm extended liberty", 3, "r", "c"], ["Toss to one-arm liberty", 3, "r", "c"]], next: [] }
+    , { id: "ch_coedtwist", name: "Coed full-ups & hitches", cat: "Coed", cheer: 1, eq: ["partner"], tip: "The base sets the twist from the toss; the flyer turns with arms tight to the body and spots the landing. Hit the full-up to hands every time before going higher.",
+      levels: [["Full-up to hands", 5, "r", "c"], ["Full-up to extension", 3, "r", "c"], ["Full-up to liberty", 3, "r", "c"], ["Walk-in reverse hands, hitch", 3, "r", "c"], ["Hitch with a half turn to extended single leg", 3, "r", "c"]], next: [] }
+    , { id: "ch_coedbase", name: "Coed base strength & power", cat: "Coed", cheer: 1, role: "coed", eq: ["floor"], tip: "Coed bases press a person overhead with one or two arms and toss them high, so they need leg drive, overhead strength and a rock-solid core. Build strength first; learn power lifts with a coach.",
+      levels: [["Push-ups", 20, "r"], ["Dumbbell overhead press, each arm", 10, "r"], ["Front squat", 8, "r"], ["Push press", 6, "r"], ["Hang power clean, with a coach", 5, "r", "c"], ["Sandbag or keg carry", 40, "s"]], next: ["ch_coed"] }
   ];
   SKILLS = SKILLS.concat(CHEER_SKILLS);
   function chr() { return cal().cheer || {}; }
@@ -1945,9 +1955,9 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
         '<button class="cta" data-act="ch-save">Build my cheer tree</button>' + (C.setup ? '<button class="link" data-act="ch-setup-cancel" style="align-self:center">Cancel</button>' : "") + "</div>";
     }
     if (ui.skill && skillById(ui.skill) && skillById(ui.skill).cheer) return viewSkill(skillById(ui.skill));
-    var cats = ["Tumbling", "Stunting", "Jumps", "Flexibility"], mine = SKILLS.filter(function (s) { return s.cheer; });
+    var cats = ["Tumbling", "Stunting", "Coed", "Jumps", "Flexibility"], mine = SKILLS.filter(function (s) { return s.cheer; });
     var ranked = mine.filter(function (s) { return skillTier(s, skillState(s.id)) != null; }).length;
-    h += '<div class="ev"><span class="label">Safety first</span>Levels marked <span class="focustag">COACH</span> must only be practiced with a coach or trained spotter, on mats. Warm up every session, and stop if anything hurts. Stunts are never practiced without your full group and a backspot.' +
+    h += '<div class="ev"><span class="label">Safety first</span>Levels marked <span class="focustag">COACH</span> must only be practiced with a coach or trained spotter, on mats. Warm up every session, and stop if anything hurts. Stunts are never practiced without your full group and a backspot, and coed partner stunts always have a spotter.' +
       '<details class="tips" style="margin-top:6px"><summary class="link" style="padding:0">Read the safety guide</summary><ul class="plain note" style="margin-top:8px">' +
       "<li>Most cheer concussions happen during stunting, often when a flyer falls without a spotter. Always have a backspot, and stop the stunt if anyone isn't ready.</li>" +
       "<li>Stunts and tosses go on shock-absorbing surfaces only: a spring floor or landing mats about 4 inches thick. Never on concrete, hardwood, vinyl or asphalt. Basket tosses only on mats, grass or rubber track.</li>" +
@@ -1971,7 +1981,7 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     var f = ui.cheerCat || "All", roles = C.roles || [];
     h += '<div class="eqchips">' + ["All"].concat(cats).map(function (c) { return '<button class="eqchip" data-act="ch-cat" data-v="' + c + '" aria-pressed="' + (f === c) + '">' + c + "</button>"; }).join("") + "</div>";
     var list = mine.filter(function (s) { return f === "All" || s.cat === f; });
-    list.sort(function (a, b) { var ra = a.role && roles.indexOf(a.role) >= 0 || (a.role === "base" && roles.indexOf("backspot") >= 0) ? 0 : 1, rb = b.role && roles.indexOf(b.role) >= 0 || (b.role === "base" && roles.indexOf("backspot") >= 0) ? 0 : 1; return ra - rb; });
+    list.sort(function (a, b) { var ra = (a.cat === "Coed" && roles.indexOf("coed") >= 0) || a.role && roles.indexOf(a.role) >= 0 || (a.role === "base" && roles.indexOf("backspot") >= 0) ? 0 : 1, rb = (b.cat === "Coed" && roles.indexOf("coed") >= 0) || b.role && roles.indexOf(b.role) >= 0 || (b.role === "base" && roles.indexOf("backspot") >= 0) ? 0 : 1; return ra - rb; });
     h += '<div class="skillgrid">' + list.map(function (s) {
       var st = skillState(s.id), ti = skillTier(s, st), ok = skillAvail(s);
       return '<button class="skillcard' + (ok ? "" : " locked") + '" data-act="cal-open" data-v="' + s.id + '">' + hexBadge(ti, 40) + "<b>" + esc(s.name) + '</b><span class="note">' + (st ? "Lv " + (st.level + 1) + " · " + tierName(ti) : ok ? "Unranked" : "Needs " + esc(s.eq.map(function (e) { return eqLabel(s, e); }).join(" or "))) + "</span></button>";
