@@ -1858,7 +1858,7 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
   // Same skill engine as calisthenics. A level's 4th value "c" = only with a coach and spotter.
   var CHEER_EQ = [["floor", "Open floor space"], ["mats", "Mats or a spring floor"], ["coach", "A coach or trained spotter"], ["team", "A stunt group"], ["tramp", "Trampoline or tumble track"]];
   var CHEER_ROLES = [["flyer", "Flyer", "On top of the stunt"], ["base", "Base", "Holds and drives the flyer"], ["backspot", "Backspot", "Protects the flyer's head and shoulders"], ["tumbler", "Tumbler", "Floor tumbling passes"]];
-  var CHEER_DREAMS = ["ch_bhs", "ch_tuck", "ch_toetouch", "ch_heel", "ch_splits", "ch_stunt"];
+  var CHEER_DREAMS = ["ch_bhs", "ch_tuck", "ch_aerial", "ch_standing", "ch_toetouch", "ch_heel", "ch_splits", "ch_stunt", "ch_twistup", "ch_basket"];
   var CHEER_SKILLS = [
     { id: "ch_cartwheel", name: "Cartwheel & round-off", cat: "Tumbling", cheer: 1, eq: ["mats", "floor"], tip: "Hands down in a straight line, legs straight through a wide straddle. The round-off snaps both feet together and lands facing back the way you came.",
       levels: [["Wall handstand hold", 30, "s"], ["Cartwheel on a line", 10, "r"], ["Cartwheel, each side", 10, "r"], ["One-handed cartwheel", 5, "r"], ["Round-off", 8, "r"], ["Round-off rebound", 8, "r"]], next: ["ch_bhs"] },
@@ -1888,6 +1888,43 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
       levels: [["Seated hamstring stretch", 30, "s"], ["Standing leg hold, front", 15, "s"], ["Heel stretch, standing", 15, "s"], ["Heel stretch, no hands for 3 s", 5, "r"], ["Needle (standing split)", 10, "s"]], next: ["ch_flyerbal"] },
     { id: "ch_back", name: "Back flexibility", cat: "Flexibility", cheer: 1, eq: ["floor"], tip: "Open your shoulders as well as your back so you don't pinch the lower back. Go slowly.",
       levels: [["Cobra stretch", 30, "s"], ["Bridge hold", 30, "s"], ["Bridge with shoulders over hands", 20, "s"], ["Kneeling back bend", 15, "s"], ["Scorpion pull, standing", 10, "s"]], next: ["ch_walkover"] }
+    , { id: "ch_shoulders", name: "Shoulder flexibility", cat: "Flexibility", cheer: 1, eq: ["floor"], tip: "Open shoulders let you push your shoulders over your hands in bridges and handsprings, which protects your lower back.",
+      levels: [["Wall shoulder stretch", 30, "s"], ["Puppy pose", 30, "s"], ["Bridge, pushing shoulders past hands", 20, "s"], ["Wall walk-down to bridge", 5, "r"], ["Straight-leg bridge", 20, "s"]], next: ["ch_walkover"] }
+    // ---- added after research: more tumbling ----
+    , { id: "ch_hsdrill", name: "Handstand & snap-down drills", cat: "Tumbling", cheer: 1, eq: ["mats", "floor"], tip: "The two halves of a back handspring: a strong, straight handstand and a fast snap-down. Push tall through your shoulders and snap your feet under your hips with your chest up.",
+      levels: [["Hollow rocks", 20, "r"], ["Wall handstand, chest to wall", 30, "s"], ["Freestanding handstand", 10, "s"], ["Handstand snap-down", 10, "r"], ["Snap-down rebound", 10, "r"], ["Sit-lean-push back onto a mat stack", 5, "r", "c"]], next: ["ch_bhs"] }
+    , { id: "ch_fwd", name: "Rolls & limbers", cat: "Tumbling", cheer: 1, eq: ["mats"], tip: "Tuck your chin and roll across your shoulders, never your neck. Limbers build the front walkover and front handspring.",
+      levels: [["Forward roll", 10, "r"], ["Backward roll", 10, "r"], ["Handstand forward roll", 5, "r"], ["Front limber", 5, "r"], ["Front walkover", 5, "r"], ["Low dive roll", 5, "r", "c"]], next: ["ch_fhs"] }
+    , { id: "ch_fhs", name: "Front handspring", cat: "Tumbling", cheer: 1, eq: ["mats"], tip: "A long hurdle, block through straight arms and stay tight in the air. Learn it onto a mat stack with a coach.",
+      levels: [["Hurdle to handstand", 5, "r"], ["Front limber", 5, "r"], ["Front handspring onto a mat stack, spotted", 5, "r", "c"], ["Front handspring", 5, "r", "c"], ["Front handspring step-out", 5, "r", "c"], ["Front handspring front tuck", 3, "r", "c"]], next: ["ch_punch"] }
+    , { id: "ch_aerial", name: "Aerial (no-handed cartwheel)", cat: "Tumbling", cheer: 1, eq: ["mats", "tramp"], tip: "Fast, high legs and a strong kick do the work. Keep your chest up and eyes forward.",
+      levels: [["Cartwheel", 10, "r"], ["One-handed cartwheel", 5, "r"], ["Dive cartwheel", 5, "r"], ["Aerial on trampoline or tumble track", 5, "r", "c"], ["Aerial, spotted", 5, "r", "c"], ["Aerial", 3, "r", "c"]], next: [] }
+    , { id: "ch_standing", name: "Standing tumbling", cat: "Tumbling", cheer: 1, eq: ["mats"], tip: "Standing passes start from a stand with no running start. Set with your arms, sit back, and keep every skill connected without extra steps.",
+      levels: [["Standing back walkover", 3, "r"], ["Standing back handspring", 3, "r", "c"], ["Back handspring series", 3, "r", "c"], ["Standing back tuck", 3, "r", "c"], ["Back handspring back tuck", 3, "r", "c"], ["Standing full", 2, "r", "c"]], next: [] }
+    , { id: "ch_punch", name: "Punch front & specialty passes", cat: "Tumbling", cheer: 1, eq: ["mats", "tramp"], tip: "Punch off the floor with stiff legs and lift your arms up and back. Learn fronts on a tumble track first.",
+      levels: [["Front tuck on trampoline", 5, "r", "c"], ["Punch front tuck, spotted", 5, "r", "c"], ["Punch front tuck", 5, "r", "c"], ["Punch front step-out", 5, "r", "c"], ["Punch front, round-off back handspring tuck", 3, "r", "c"]], next: [] }
+    , { id: "ch_double", name: "Double full", cat: "Tumbling", cheer: 1, eq: ["mats", "tramp"], tip: "Elite twisting. A solid full and layout come first, then doubles into a pit or with a spotter. Coach only.",
+      levels: [["Round-off back handspring full", 5, "r", "c"], ["One-and-a-half twist into a pit", 3, "r", "c"], ["Double full into a pit", 3, "r", "c"], ["Round-off back handspring double, spotted", 3, "r", "c"], ["Round-off back handspring double full", 3, "r", "c"]], next: [] }
+    // ---- more stunting ----
+    , { id: "ch_twistup", name: "Twisting mounts (full-ups)", cat: "Stunting", cheer: 1, eq: ["team"], tip: "The flyer stays tight and long while the bases drive and turn together. Add one quarter of a twist at a time.",
+      levels: [["Quarter-up to prep", 5, "r", "c"], ["Half-up to prep", 5, "r", "c"], ["Full-up to prep", 5, "r", "c"], ["Full-up to extension", 3, "r", "c"], ["Full-up to liberty", 3, "r", "c"], ["Double-up to extension", 3, "r", "c"]], next: [] }
+    , { id: "ch_dismount", name: "Cradles & dismounts", cat: "Stunting", cheer: 1, eq: ["team"], tip: "Bases catch high with arms under the flyer's back and legs; the backspot protects the head and shoulders. The flyer stays in a tight V and never reaches down.",
+      levels: [["Pop-down from prep", 5, "r", "c"], ["Straight cradle from prep", 5, "r", "c"], ["Straight cradle from extension", 5, "r", "c"], ["Full-down cradle from prep", 3, "r", "c"], ["Full-down cradle from extension", 3, "r", "c"], ["Double-down from extension", 3, "r", "c"]], next: [] }
+    , { id: "ch_release", name: "Tick-tocks & release moves", cat: "Stunting", cheer: 1, eq: ["team"], tip: "The flyer switches legs while the bases toss and catch in rhythm. Hit the first position solid before switching.",
+      levels: [["Switch-up to prep liberty", 5, "r", "c"], ["Prep-level tick-tock", 5, "r", "c"], ["Ball-up to prep", 5, "r", "c"], ["Extended tick-tock", 3, "r", "c"], ["High-to-high tick-tock", 3, "r", "c"]], next: [] }
+    , { id: "ch_basket", name: "Basket tosses", cat: "Stunting", cheer: 1, eq: ["team"], tip: "Only on mats or a spring floor, with three throwers and a back catcher. The flyer rides the toss straight up before any skill, then comes back down to a cradle.",
+      levels: [["Straight ride basket", 5, "r", "c"], ["Toe touch basket", 5, "r", "c"], ["Pike or hurdler basket", 5, "r", "c"], ["Full-twisting basket", 3, "r", "c"], ["Kick-full basket", 3, "r", "c"], ["Kick-double basket", 3, "r", "c"]], next: [] }
+    , { id: "ch_backspot", name: "Backspot skills", cat: "Stunting", cheer: 1, role: "backspot", eq: ["team"], tip: "Your job is the flyer's head, neck and shoulders. Call the counts, keep your hands on the ankles or wrists, and always be ready to catch.",
+      levels: [["Ankle grip and counts in a prep", 5, "r", "c"], ["Backspot a prep", 5, "r", "c"], ["Backspot an extension", 5, "r", "c"], ["Catch a straight cradle", 5, "r", "c"], ["Catch a full-down cradle", 3, "r", "c"]], next: [] }
+    , { id: "ch_pyramid", name: "Pyramids & braced stunts", cat: "Stunting", cheer: 1, eq: ["team"], tip: "Braced skills connect flyers hand to hand or hand to foot. Everyone moves on the same counts, and every connection is held until the dismount.",
+      levels: [["Braced prep pyramid", 3, "r", "c"], ["Braced liberty from preps", 3, "r", "c"], ["Braced extension pyramid", 3, "r", "c"], ["Braced full-up pyramid", 3, "r", "c"], ["Braced inversion or flip, coach approved", 2, "r", "c"]], next: [] }
+    , { id: "ch_flyeradv", name: "More flyer positions", cat: "Stunting", cheer: 1, role: "flyer", eq: ["floor"], tip: "Practice these on the ground first. Squeeze your standing leg straight and pull your hips square before you lift.",
+      levels: [["Scale, standing", 10, "s"], ["Needle, standing", 10, "s"], ["Scorpion, both sides", 10, "s"], ["Chin-chin", 10, "s"], ["Free (no hands) stretch, 3 s", 5, "r"]], next: ["ch_flyerpos"] }
+    // ---- more jumps ----
+    , { id: "ch_jumptypes", name: "Herkies & hurdlers", cat: "Jumps", cheer: 1, eq: ["floor"], tip: "Clean arms, pointed toes and a snap-together landing. Herkie: one leg straight out, the other bent back.",
+      levels: [["Spread eagle", 10, "r"], ["Herkie, each side", 10, "r"], ["Front hurdler, each side", 10, "r"], ["Side hurdler, each side", 10, "r"], ["Double hook", 5, "r"]], next: ["ch_toetouch"] }
+    , { id: "ch_jumpcombo", name: "Jump combos", cat: "Jumps", cheer: 1, eq: ["floor", "mats"], tip: "Land each jump soft and rebound straight into the next. Jump-to-tumbling combos need a solid back handspring first.",
+      levels: [["Pike – toe touch", 5, "r"], ["Toe touch – toe touch", 5, "r"], ["Three toe touches in a row", 3, "r"], ["Toe touch back handspring", 3, "r", "c"], ["Toe touch back tuck", 3, "r", "c"]], next: [] }
   ];
   SKILLS = SKILLS.concat(CHEER_SKILLS);
   function chr() { return cal().cheer || {}; }
@@ -1910,7 +1947,14 @@ nav.tabs button[aria-current="page"] { color: var(--ember-hi); text-shadow: 0 0 
     if (ui.skill && skillById(ui.skill) && skillById(ui.skill).cheer) return viewSkill(skillById(ui.skill));
     var cats = ["Tumbling", "Stunting", "Jumps", "Flexibility"], mine = SKILLS.filter(function (s) { return s.cheer; });
     var ranked = mine.filter(function (s) { return skillTier(s, skillState(s.id)) != null; }).length;
-    h += '<div class="ev"><span class="label">Safety first</span>Levels marked <span class="focustag">COACH</span> must only be practiced with a coach or trained spotter, on mats. Warm up every session, and stop if anything hurts. Stunts are never practiced without your full group and a backspot.</div>';
+    h += '<div class="ev"><span class="label">Safety first</span>Levels marked <span class="focustag">COACH</span> must only be practiced with a coach or trained spotter, on mats. Warm up every session, and stop if anything hurts. Stunts are never practiced without your full group and a backspot.' +
+      '<details class="tips" style="margin-top:6px"><summary class="link" style="padding:0">Read the safety guide</summary><ul class="plain note" style="margin-top:8px">' +
+      "<li>Most cheer concussions happen during stunting, often when a flyer falls without a spotter. Always have a backspot, and stop the stunt if anyone isn't ready.</li>" +
+      "<li>Stunts and tosses go on shock-absorbing surfaces only: a spring floor or landing mats about 4 inches thick. Never on concrete, hardwood, vinyl or asphalt. Basket tosses only on mats, grass or rubber track.</li>" +
+      "<li>Learn new skills with a coach who is trained and certified in spotting, one progression at a time.</li>" +
+      "<li>Know the signs of a concussion: headache, dizziness, confusion, nausea, blurry vision. Stop right away, tell your coach, and don't return until a doctor clears you in writing.</li>" +
+      "<li>Your team's level sets which skills are allowed. Check your level's rules with your coach before training a new skill.</li></ul>" +
+      '<p class="note" style="margin:6px 0 0">Sources: <a href="https://healthychildren.org/English/news/Pages/safety-protections-for-cheerleaders-AAP-updates-policy-recommendations.aspx" target="_blank" rel="noopener">American Academy of Pediatrics</a> · <a href="https://www.nationwidechildrens.org/research/areas-of-research/center-for-injury-research-and-policy/injury-topics/sports-recreation/cheerleading-safety" target="_blank" rel="noopener">Nationwide Children\'s Hospital</a> · <a href="https://www.usasf.net/files/USASF_Cheer_Rules_25-26.pdf" target="_blank" rel="noopener">USASF cheer rules</a></p></details></div>';
     h += '<div class="panel"><div class="mastery">' + cats.map(function (c) { var ts = mine.filter(function (s) { return s.cat === c; }).map(function (s) { return skillTier(s, skillState(s.id)); }).filter(function (x) { return x != null; });
       var m = ts.length ? Math.round(ts.reduce(function (a, b) { return a + b; }, 0) / ts.length) : null;
       return "<div>" + hexBadge(m, 34) + '<span class="label">' + c + '</span><span class="note">' + tierName(m) + "</span></div>"; }).join("") +
